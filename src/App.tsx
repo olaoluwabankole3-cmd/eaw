@@ -185,7 +185,10 @@ export default function App() {
   } as const;
   const activePostId = /^\/(?:blog|insights)\/([^/]+)$/.exec(path)?.[1];
   const activeTab = activePostId ? "post" : routes[path as keyof typeof routes] ?? "home";
-  const [introCompleted, setIntroCompleted] = useState(false);
+  const [introCompleted, setIntroCompleted] = useState(
+    () => activeTab !== "home" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const showIntro = activeTab === "home" && !introCompleted;
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null);
 
   useEffect(() => {
@@ -1010,8 +1013,8 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div data-view={activeTab} className="eaw-redesign bg-[#030712] text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-[#B08D57]/30 selection:text-white relative">
-      {!introCompleted && <Preloader onComplete={() => setIntroCompleted(true)} />}
+    {showIntro && <Preloader onComplete={() => setIntroCompleted(true)} />}
+    <div inert={showIntro} data-view={activeTab} className="eaw-redesign bg-[#030712] text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-[#B08D57]/30 selection:text-white relative">
       {activeTab === "home" && <AnimatedBackground />}
 
       {/* 1. Header/Navbar */}

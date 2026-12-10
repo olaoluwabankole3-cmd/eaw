@@ -1,0 +1,122 @@
+body:has(.brand-intro) { overflow: hidden; }
+
+.brand-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0d1e30;
+  color: #f8f2e3;
+  animation: brand-intro-lift .76s cubic-bezier(.76, 0, .24, 1) 2.18s both;
+}
+.brand-intro::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(130deg, #172d41, transparent 56%);
+  content: "";
+}
+.brand-intro-content {
+  width: min(100%, 110rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  column-gap: clamp(1rem, 4vw, 5rem);
+  align-items: center;
+  padding: 0 clamp(1.3rem, 6.4vw, 8rem);
+}
+.brand-intro-lettering > p:first-child {
+  margin-bottom: clamp(.65rem, 2vw, 1.8rem);
+  color: #e9c48a;
+  font: 650 clamp(.64rem, 1.14vw, .91rem)/1.4 var(--font-sans);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  animation: brand-intro-caption .44s .29s both;
+}
+.brand-intro-words {
+  font: 800 clamp(4.1rem, 9.3vw, 11rem)/.94 var(--font-serif);
+  letter-spacing: -.082em;
+}
+.brand-intro-words > div { overflow: hidden; padding: .032em .09em .096em 0; }
+.brand-intro-words span { display: block; animation: brand-intro-word .78s cubic-bezier(.19, 1, .28, 1) both; }
+.brand-intro-words > div:nth-child(1) span { animation-delay: .2s; }
+.brand-intro-words > div:nth-child(2) span { animation-delay: .39s; }
+.brand-intro-words > div:nth-child(3) span { animation-delay: .58s; color: #e9c48a; }
+
+.brand-intro-mark {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 29rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.brand-intro-mark::before, .brand-intro-mark::after {
+  position: absolute;
+  inset: 4%;
+  border: 1px solid #d6b37865;
+  content: "";
+  animation: brand-intro-frame .85s cubic-bezier(.2, .8, .22, 1) both;
+}
+.brand-intro-mark::after { inset: 7%; border-color: #d6b37828; animation-delay: .14s; }
+.brand-intro-crest {
+  position: relative;
+  width: 67%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  mix-blend-mode: lighten;
+  animation: brand-intro-crest .95s cubic-bezier(.21, .72, .18, 1) .12s both;
+}
+.brand-intro-crest img {
+  position: absolute;
+  width: 316%;
+  max-width: none;
+  top: -7.5%;
+  left: -108%;
+}
+.brand-intro-rule {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-top: clamp(1.4rem, 4vw, 4rem);
+  background: #e9c48a;
+  transform-origin: left;
+  animation: brand-intro-rule .94s cubic-bezier(.2, .8, .22, 1) .25s both;
+}
+.brand-intro-skip {
+  position: absolute;
+  right: max(clamp(1.3rem, 4vw, 5rem), env(safe-area-inset-right));
+  bottom: max(clamp(1rem, 3vh, 2.5rem), env(safe-area-inset-bottom));
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .6rem;
+  color: #f8f2e3;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.brand-intro-skip:hover { color: #e9c48a; }
+.brand-intro-skip:focus-visible { outline: 2px solid #e9c48a; outline-offset: 3px; }
+
+@keyframes brand-intro-lift { from { transform: translateY(0); } to { transform: translateY(-101%); } }
+@keyframes brand-intro-caption { from { opacity: 0; transform: translateY(8px); } }
+@keyframes brand-intro-word { from { transform: translateY(113%) skewY(5deg); } to { transform: translateY(0); } }
+@keyframes brand-intro-crest { from { clip-path: inset(0 0 100%); transform: scale(.93); } to { clip-path: inset(0); transform: scale(1); } }
+@keyframes brand-intro-frame { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes brand-intro-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 700px) {
+  .brand-intro-content { grid-template-columns: 1fr; gap: 0; }
+  .brand-intro-mark { grid-row: 1; width: clamp(6rem, 31vw, 12rem); justify-self: start; margin-bottom: clamp(.8rem, 5vw, 2.4rem); }
+  .brand-intro-words { font-size: clamp(3.3rem, 13.4vw, 5.9rem); }
+}
+@media (max-height: 530px) {
+  .brand-intro-content { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .brand-intro-mark { grid-row: auto; justify-self: center; width: min(100%, 52svh); margin: 0; }
+  .brand-intro-words { font-size: clamp(1.85rem, min(8.2vw, 15svh), 5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-intro { display: none; }
+}
