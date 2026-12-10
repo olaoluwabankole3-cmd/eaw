@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -136,6 +136,7 @@ export default function HomeHeroSection({
 }: HomeHeroSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [progress, setProgress] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setProgress(0);
@@ -207,6 +208,26 @@ export default function HomeHeroSection({
   return (
     <section
       id="hero-section"
+      onTouchStart={(event) => {
+        if (event.touches.length !== 1 || (event.target as Element).closest("button")) {
+          touchStart.current = null;
+          return;
+        }
+        const touch = event.touches[0];
+        touchStart.current = { x: touch.clientX, y: touch.clientY };
+      }}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onTouchEnd={(event) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || event.changedTouches.length !== 1) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (dx < 0) handleNext();
+        else handlePrev();
+      }}
       className="relative w-full h-dvh min-h-[600px] flex flex-col justify-between overflow-hidden bg-black text-white px-4 sm:px-6 md:px-12 lg:px-16 py-4 select-none"
     >
       {/* Background Video */}
@@ -233,7 +254,7 @@ export default function HomeHeroSection({
           1. pt-24 pb-16 md:pt-16 lg:pt-20 md:pb-0 - Dynamic spacing to avoid crowding boundaries on mobile.
           2. justify-center md:justify-start - Center vertically on mobile, anchor top on desktop.
       */}
-      <div className="relative z-10 max-w-6xl mx-auto w-full flex-grow flex flex-col justify-center md:justify-start pt-24 pb-16 md:pt-16 lg:pt-20 md:pb-0">
+      <div className="hero-slide-body relative z-10 max-w-6xl mx-auto w-full flex-grow flex flex-col justify-center md:justify-start pt-24 pb-16 md:pt-16 lg:pt-20 md:pb-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
@@ -241,7 +262,7 @@ export default function HomeHeroSection({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -15 }}
             transition={{ duration: 0.5 }}
-            className="flex flex-col items-start gap-y-3 sm:gap-y-4 lg:gap-y-5"
+            className="hero-slide-copy flex flex-col items-start gap-y-3 sm:gap-y-4 lg:gap-y-5"
           >
             {activeSlide.overTitle && (
               <span className="font-mono uppercase tracking-[0.2em] text-[#B08D57] text-[10px] sm:text-xs block">
@@ -260,12 +281,12 @@ export default function HomeHeroSection({
 
             {/* Tightened List spacing with responsive text size */}
             {activeSlide.list && (
-              <div className="w-full max-w-2xl bg-zinc-950/20 backdrop-blur-sm p-3 rounded-xl border border-white/5">
+              <div className="hero-slide-details w-full max-w-2xl bg-zinc-950/20 backdrop-blur-sm p-3 rounded-xl border border-white/5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm md:text-base text-zinc-300 font-medium font-sans">
                   {activeSlide.list.map((item, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <span className="text-[#B08D57]">—</span>
-                      <span className="truncate">{item}</span>
+                      <span className="hero-slide-item truncate">{item}</span>
                     </div>
                   ))}
                 </div>
@@ -327,18 +348,19 @@ export default function HomeHeroSection({
       </button>
 
       {/* Timeline Controls - Anchored at the absolute bottom */}
-      <div className="relative z-10 max-w-6xl mx-auto w-full pt-4 border-t border-white/10 mb-2">
+      <div className="hero-slide-controls relative z-10 max-w-6xl mx-auto w-full pt-4 border-t border-white/10 mb-2">
         <div className="flex flex-row items-center justify-between gap-4">
-          <div className="flex-1 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex items-center gap-4 sm:gap-6 font-mono pb-2 min-w-max">
+          <div className="hero-slide-timeline flex-1 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="hero-slide-steps flex items-center gap-4 sm:gap-6 font-mono pb-2 min-w-max">
               {HERO_SLIDES.map((slide, idx) => {
                 const isActive = currentSlide === idx;
                 return (
                   <button
                     key={idx}
                     onClick={() => { setCurrentSlide(idx); setProgress(0); }}
-                    className="group flex flex-col items-start focus:outline-none transition-all cursor-pointer relative flex-shrink-0"
-                    style={{ width: "55px" }}
+                    aria-label={`Slide ${idx + 1}: ${slide.highlightTitle}`}
+                    aria-current={isActive ? "true" : undefined}
+                    className="group flex flex-col items-start focus:outline-none transition-all cursor-pointer relative flex-shrink-0 w-[55px]"
                   >
                     <div className="w-full h-[1.5px] bg-zinc-800 rounded-full mb-2 overflow-hidden relative">
                       {isActive && (

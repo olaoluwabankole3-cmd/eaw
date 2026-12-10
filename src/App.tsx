@@ -43,6 +43,7 @@ import BookingSection from "./components/BookingSection";
 import ApproachSection from "./components/ApproachSection";
 import AIAgentChat from "./components/AIAgentChat";
 import { AdvisoryInstrument, AdvisoryMasthead, AdvisoryOverview, AdvisoryReadingProgress, readings } from "./components/AdvisoryDesign";
+import "./components/Responsive.css";
 
 // Types
 interface BlogPost {

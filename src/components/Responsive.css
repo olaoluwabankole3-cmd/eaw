@@ -1,0 +1,155 @@
+@media (max-width: 1023px) {
+  .eaw-redesign { --eaw-compact-header: 4.5rem; }
+  .eaw-redesign .advisory-header, .eaw-redesign:not([data-view="home"]) .advisory-header {
+    height: var(--eaw-compact-header);
+  }
+  .advisory-mobile-header > a {
+    position: static;
+    transform: none;
+    translate: none;
+    scale: none;
+  }
+  .advisory-mobile-header > a img { width: clamp(7rem, 32vw, 10rem); height: 4rem; object-fit: cover; mix-blend-mode: lighten; }
+  .advisory-mobile-tools {
+    display: flex;
+    align-items: center;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #0b1f3ac7;
+    border-radius: 4px;
+  }
+  .advisory-mobile-tools :is(button, a) {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    color: #fff3dc;
+    cursor: pointer;
+  }
+  .eaw-redesign .advisory-menu, .eaw-redesign:not([data-view="home"]) .advisory-menu {
+    top: var(--eaw-compact-header);
+    height: calc(100dvh - var(--eaw-compact-header));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .advisory-menu nav a { min-height: 44px; }
+  body:has(.advisory-menu) { overflow: hidden; }
+  .eaw-redesign :is(#about-section, #why-eaw-section, #leadership-section, #services-section, #industries-section, #contact-section, #career-section) {
+    scroll-margin-top: calc(var(--eaw-compact-header) + .8rem);
+  }
+  .eaw-redesign .execution-journey { --execution-header: var(--eaw-compact-header); }
+  .execution-journey #hero-section {
+    height: auto;
+    min-height: calc(100svh - var(--execution-header));
+    touch-action: pan-y;
+  }
+  .execution-journey .hero-slide-body { padding-block: clamp(1.3rem, 5svh, 3.5rem) 1.2rem; }
+  .hero-slide-details .hero-slide-item { white-space: normal; }
+  #hero-section .hero-slide-steps button { min-height: 44px; justify-content: center; }
+  .hero-slide-controls button[aria-label$="Slide"] { min-width: 44px; min-height: 44px; }
+  .eaw-redesign .advisory-chat-launcher { display: none; }
+  .advisory-chat-pane {
+    inset: auto max(.6rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) auto;
+    width: min(380px, calc(100vw - 1.2rem));
+    max-width: none;
+    max-height: calc(100dvh - var(--eaw-compact-header) - 1.2rem);
+  }
+  .advisory-chat-pane input { min-width: 0; font-size: 16px; }
+}
+
+@media (max-width: 767px) {
+  .eaw-redesign { --eaw-compact-header: 4rem; }
+  .advisory-mobile-header > a img { height: 3.6rem; }
+  .advisory-mobile-header > a { mix-blend-mode: lighten; }
+  .execution-journey #hero-section { padding-inline: clamp(1rem, 5vw, 2rem); }
+  .hero-slide-copy { gap: clamp(.45rem, 1.55svh, .8rem); }
+  .hero-slide-copy h1 { font-size: clamp(1.58rem, 6.5vw, 2.9rem); line-height: 1.05; text-wrap: balance; }
+  .hero-slide-copy > p { font-size: clamp(.82rem, 3.1vw, 1.02rem); line-height: 1.46; }
+  .hero-slide-copy > p.italic { font-size: clamp(.69rem, 2.8vw, .85rem); }
+  .hero-slide-details { padding: .55rem .63rem; }
+  .hero-slide-details > div { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem .65rem; font-size: clamp(.69rem, 2.7vw, .9rem); line-height: 1.35; }
+  #hero-cta-container { display: flex; flex-flow: row wrap; gap: .4rem; }
+  #hero-cta-container button { width: auto; min-height: 44px; padding: .55rem .7rem; letter-spacing: .09em; }
+  #hero-cta-btn-0 { flex-basis: 100%; }
+  #hero-cta-btn-1, #hero-cta-btn-2 { flex: 1 1 120px; }
+  .hero-slide-controls { padding-top: .25rem; margin-bottom: 0; }
+  .hero-slide-controls > div { gap: .45rem; }
+  .hero-slide-timeline { min-width: 0; overflow: visible; }
+  #hero-section .hero-slide-steps { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: clamp(.16rem, 1vw, .5rem); padding-bottom: 0; min-width: 0; }
+  #hero-section .hero-slide-steps button { width: 100%; align-items: center; font-variant-numeric: tabular-nums; }
+  #hero-section .hero-slide-steps button > div { margin-bottom: .33rem; }
+  #hero-section .hero-slide-steps button span { font-size: .55rem; }
+
+  .execution-story--invoice .cash-story {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(.55rem, 1.6svh, .9rem);
+    padding: 0 clamp(1rem, 5vw, 2rem) max(.75rem, env(safe-area-inset-bottom));
+  }
+  .execution-story--invoice .cash-machine {
+    position: relative;
+    inset: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-inline: calc(-1 * clamp(1rem, 5vw, 2rem));
+  }
+  .execution-story--invoice .execution-copy,
+  .execution-story--invoice:has(.cash-results) .execution-copy {
+    position: relative;
+    inset: auto;
+    width: auto;
+    padding: 0;
+  }
+  .execution-story--invoice .execution-copy h2 { font-size: clamp(1.75rem, 7.3vw, 3.45rem); }
+  .execution-story--invoice .execution-copy .execution-eyebrow { margin-bottom: .42rem; }
+  .execution-story--invoice .execution-copy > p:not(.execution-eyebrow) { max-width: 45ch; font-size: clamp(.8rem, 3vw, .99rem); }
+  .execution-story--invoice .execution-link { min-height: 38px; margin-top: .26rem; }
+  .execution-story--invoice .cash-results, .execution-story--invoice .cash-story-caption {
+    position: static;
+    margin: 0;
+  }
+  .execution-story--invoice .cash-results { padding: .45rem .6rem; }
+  .execution-story--invoice .cash-story-caption { flex-shrink: 0; padding-top: .52rem; }
+  .cash-machine .cash-invoice-marker { font-size: clamp(.49rem, 2.15vw, .62rem); }
+  .cash-machine .cash-machine-label { letter-spacing: .03em; }
+
+  .advisory-route .execution-service-demo { display: grid; min-height: 0; }
+  .advisory-route .execution-service-demo .execution-visual { position: relative; min-height: clamp(13rem, 64vw, 24rem); }
+  .advisory-route .execution-service-controls { position: relative; padding: .65rem; }
+  .execution-service-controls .execution-toggle { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 100%; }
+  .execution-service-controls .execution-toggle button { min-height: 44px; padding-inline: .15rem; font-size: clamp(.62rem, 2.8vw, .85rem); }
+  .advisory-route :is(input:not([type="checkbox"]),select,textarea) { min-width: 0; font-size: 16px; }
+  .advisory-route :is(#contact-section, #career-section) input[type="date"] { display: block; max-width: 100%; }
+}
+@media (max-width: 767px) and (max-height: 590px) {
+  .execution-journey .hero-slide-body { padding-block: .6rem .7rem; }
+  .hero-slide-copy h1 { font-size: clamp(1.45rem, 5.8vw, 2.35rem); }
+  .hero-slide-copy { gap: .35rem; }
+  .hero-slide-copy > p { line-height: 1.33; }
+  .hero-slide-details { padding: .4rem .5rem; }
+  .hero-slide-details > div { gap: .2rem .48rem; line-height: 1.22; }
+  .hero-slide-details > div > div { gap: .3rem; }
+  #hero-section { padding-block: .6rem .4rem; }
+  #hero-cta-container { padding-top: 0; }
+  .execution-story--invoice .cash-story { gap: .4rem; }
+  .execution-story--invoice .execution-copy h2 { font-size: clamp(1.5rem, 6.3vw, 2.4rem); }
+}
+@media (max-height: 490px) and (orientation: landscape) and (max-width: 1023px) {
+  .eaw-redesign { --eaw-compact-header: 3.4rem; }
+  .eaw-redesign .execution-stage { top: var(--execution-header); }
+  .eaw-redesign .execution-story { height: calc(100svh - var(--execution-header)); min-height: 235px; }
+  .execution-story--invoice .cash-story { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 1fr auto auto; gap: .35rem .9rem; }
+  .execution-story--invoice .cash-machine { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  .execution-story--invoice .execution-copy { grid-column: 1; grid-row: 1; align-self: end; }
+  .execution-story--invoice .cash-results { grid-column: 1; grid-row: 2; }
+  .execution-story--invoice .cash-story-caption { grid-column: 1 / -1; grid-row: 3; }
+  .execution-story--invoice .execution-copy h2 { font-size: clamp(1.3rem, 3.8vw, 2.35rem); }
+  .execution-story--invoice .execution-copy > p:not(.execution-eyebrow) { font-size: .76rem; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .eaw-redesign .execution-stage { top: auto; }
+  .eaw-redesign .execution-story { min-height: 520px; }
+  .execution-story--invoice .execution-toggle { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .execution-story--invoice .execution-toggle button { min-height: 44px; padding-inline: .16rem; }
+}

@@ -379,16 +379,26 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       model.signal.scale.setScalar(1 + (reduced ? 0 : Math.sin(p * 88) * 0.15));
 
       const tight = smooth(0.10, 0.37, p) * (1 - smooth(0.51, 0.81, p));
-      const distance = Math.max(19 - tight * 1.2, 25 / camera.aspect);
-      camera.position.set(2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
-      look.set(0.18 + paid * 0.26, 0.15 + tight * 0.22, 0);
+      const compact = window.innerWidth < 768 || (window.innerWidth < 1024 && window.innerHeight <= 490);
+      if (compact) {
+        const distance = Math.max(18.2, (24.2 - tight * 0.5) / camera.aspect);
+        camera.position.set(distance * (0.46 - tight * 0.04), distance * (0.56 + tight * 0.03), distance * 0.72);
+        look.set(0.18 + paid * 0.22, -0.48 + tight * 0.18, 0);
+      } else {
+        const distance = Math.max(19 - tight * 1.2, 25 / camera.aspect);
+        camera.position.set(2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
+        look.set(0.18 + paid * 0.26, 0.15 + tight * 0.22, 0);
+      }
       camera.lookAt(look);
       renderer.render(model.scene, camera);
 
       function placeLabel(label: HTMLSpanElement | null, x: number, y: number, z: number, opacity: number) {
         if (!label) return;
         projected.set(x, y, z).project(camera);
-        label.style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px,${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
+        const center = (projected.x * 0.5 + 0.5) * width;
+        const margin = compact ? label.offsetWidth / 2 + 6 : 0;
+        const xPosition = compact ? THREE.MathUtils.clamp(center, margin, width - margin) : center;
+        label.style.transform = `translate(${xPosition}px,${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
         label.style.opacity = String(opacity);
       }
       const invoiceLabel = model.paidMark.visible ? "INV-1042 · Paid" : "INV-1042";

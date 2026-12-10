@@ -51,11 +51,14 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
+    const layout = new ResizeObserver(schedule);
+    layout.observe(pinned);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
+      layout.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
@@ -69,6 +72,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
         {children}
       </div>
       <section className="execution-story execution-story--invoice" aria-label="How EAW advises a business" inert={!revealed && !reduced}>
+        <InvoiceStory step={step} progress={machineProgress} reduced={reduced} active={revealed || reduced}>
         <div className="execution-copy">
           <p className="execution-eyebrow">How EAW advises · {currentChapter.label}</p>
           <h2>{currentChapter.title}</h2>
@@ -78,7 +82,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
           </div>}
           {step === 3 && <button className="execution-link" type="button" onClick={onExplore}>Explore EAW’s approach <ArrowRight size={16} /></button>}
         </div>
-        {(revealed || reduced) && <InvoiceStory step={step} progress={machineProgress} reduced={reduced} />}
+        </InvoiceStory>
       </section>
     </div>
   </div>;

@@ -157,7 +157,7 @@ if (
   return (
     <>
       {/* Dynamic Floating Action Layout Stack */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 max-w-[calc(100vw-3rem)]">
+      <div className="advisory-chat-launcher fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 max-w-[calc(100vw-3rem)]">
         <AnimatePresence>
           {showNotification && !isOpen && (
             <motion.div
@@ -209,7 +209,7 @@ if (
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 15, scale: 0.98, filter: "blur(4px)" }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="fixed bottom-24 right-6 w-[380px] max-w-[calc(100vw-3rem)] h-[500px] bg-zinc-950/95 border border-[#B08D57]/30 rounded-xl shadow-[0_25px_60px_rgba(0,0,0,0.85)] flex flex-col z-50 overflow-hidden backdrop-blur-lg font-sans"
+            className="advisory-chat-pane fixed bottom-24 right-6 w-[380px] max-w-[calc(100vw-3rem)] h-[500px] bg-zinc-950/95 border border-[#B08D57]/30 rounded-xl shadow-[0_25px_60px_rgba(0,0,0,0.85)] flex flex-col z-50 overflow-hidden backdrop-blur-lg font-sans"
             id="ai-agent-chat-window"
           >
             {/* Clean Institutional Header */}

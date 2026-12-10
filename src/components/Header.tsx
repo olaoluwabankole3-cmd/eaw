@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import brandArtwork from "../assets/images/brand_logo_1779485806217.png";
 import { Menu, X, Linkedin, MessageSquare } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useLocation, Link } from "react-router-dom";
@@ -75,7 +76,7 @@ export default function Header({
         {/* ======================================================= */}
         {/* MOBILE & TABLET LAYOUT ENGINE */}
         {/* ======================================================= */}
-        <div className="flex lg:hidden w-full h-full items-center relative">
+        <div className="advisory-mobile-header flex lg:hidden w-full h-full items-center relative">
           
           {/* LOGO CONTAINER: Twice as large via hardware transformation scale, overhanging comfortably without changing the header size */}
           <Link 
@@ -84,7 +85,7 @@ export default function Header({
             className="cursor-pointer hover:opacity-95 transition-all duration-300 transform active:scale-[0.99] flex items-center z-20 absolute left-2 top-1/2 -translate-y-1/2 scale-[1.75] origin-left"
           >
             <img 
-              src="https://lh3.googleusercontent.com/d/1wfFCGOuw9qrk7hBtSaw7YQUD7TovbCbv" 
+              src={brandArtwork}
               alt="Ed Alfie & Winmax Advisory" 
               className="h-12 w-auto object-contain select-none"
               referrerPolicy="no-referrer"
@@ -92,7 +93,13 @@ export default function Header({
           </Link>
 
           {/* HAMBURGER TRIGGER: Positioned up high by the ceiling */}
-          <div className="absolute right-1 top-3 z-30">
+          <div className="advisory-mobile-tools absolute right-1 top-3 z-30">
+            <button type="button" aria-label="Consult EAW Senior Advisor (AI)" onClick={() => { setMenuOpen(false); onOpenAiAgent?.(); }}>
+              <MessageSquare size={20} aria-hidden="true" />
+            </button>
+            <a href="https://www.linkedin.com/company/ed-alfie-winmax-advisory/" target="_blank" rel="noopener noreferrer" aria-label="View LinkedIn Page">
+              <Linkedin size={20} aria-hidden="true" />
+            </a>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               className="text-white hover:text-[#C58B07] transition-colors duration-200 cursor-pointer p-2 flex items-center justify-center focus:outline-none"
