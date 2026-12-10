@@ -394,7 +394,8 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       } else {
         const distance = Math.max(18.1 - tight * 1.1, 24.4 / camera.aspect) * (1 - detail * 0.24);
         camera.position.set(panX + 2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
-        look.set(focusX + panX, THREE.MathUtils.lerp(0.15 + tight * 0.22, 0.98, detail), 0);
+        const detailY = height > 420 ? -1.15 : -0.35;
+        look.set(focusX + panX, THREE.MathUtils.lerp(0.15 + tight * 0.22, detailY, detail), 0);
       }
       camera.lookAt(look);
       renderer.render(model.scene, camera);
