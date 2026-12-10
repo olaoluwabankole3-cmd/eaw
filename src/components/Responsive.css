@@ -137,6 +137,7 @@
 }
 @media (max-height: 490px) and (orientation: landscape) and (max-width: 1023px) {
   .eaw-redesign { --eaw-compact-header: 3.4rem; }
+  .advisory-mobile-header > a img { width: 7rem; height: 3.2rem; object-fit: contain; }
   .eaw-redesign .execution-stage { top: var(--execution-header); }
   .eaw-redesign .execution-story { height: calc(100svh - var(--execution-header)); min-height: 235px; }
   .execution-story--invoice .cash-story {
