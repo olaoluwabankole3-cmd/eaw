@@ -44,7 +44,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
       pinned.style.setProperty("--fabric-travel", `${easedOpen * 108}%`);
       pinned.style.setProperty("--fabric-gather", String(1 - open * 0.34));
       machineProgress.current = clamp((progress - 0.13) / 0.84);
-      const nextChapter = progress < 0.47 ? 0 : progress < 0.63 ? 1 : progress < 0.88 ? 2 : 3;
+      const nextChapter = progress < 0.47 ? 0 : progress < 0.63 ? 1 : progress < 0.89 ? 2 : 3;
       setChapter(nextChapter);
       setRevealed(progress >= 0.12);
     }

@@ -93,11 +93,12 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
     return part(parent, new THREE.TorusGeometry(radius, tube, webgl ? 12 : 5, webgl ? 64 : 28), color, x, y, z);
   }
 
-  box(machine, 13.5, 0.5, 4.75, 0x142738, 0, -1.22, 0);
-  box(machine, 13.48, 0.1, 4.71, gold, 0, -0.91, 0);
+  const foundation = box(machine, 13.5, 0.5, 4.75, 0x142738, 0, -1.22, 0);
+  const trim = box(machine, 13.48, 0.1, 4.71, gold, 0, -0.91, 0);
   for (const x of [-5.65, 5.65]) for (const z of [-1.62, 1.62]) {
     const foot = part(machine, new THREE.CylinderGeometry(0.27, 0.32, 0.22, 16), gold, x, -1.56, z);
     foot.receiveShadow = false;
+    if (!webgl) foot.renderOrder = -5;
   }
   if (webgl) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(38, 24), new THREE.ShadowMaterial({ opacity: 0.42 }));
@@ -107,7 +108,13 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
     scene.add(floor);
     materials.set(-1, floor.material);
   }
-  box(machine, 13.25, 0.12, 4.52, 0x294356, 0, -0.8, 0);
+  const deck = box(machine, 13.25, 0.12, 4.52, 0x294356, 0, -0.8, 0);
+  // Keep the wide platform faces behind the smaller hardware in the SVG fallback.
+  if (!webgl) {
+    foundation.renderOrder = -4;
+    trim.renderOrder = -3;
+    deck.renderOrder = -2;
+  }
 
   const railY = 0.65;
   const rollerRadius = 0.155;
@@ -372,10 +379,9 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       model.signal.scale.setScalar(1 + (reduced ? 0 : Math.sin(p * 88) * 0.15));
 
       const tight = smooth(0.10, 0.37, p) * (1 - smooth(0.51, 0.81, p));
-      const wide = camera.aspect < 1.12 ? 22 : 13.6;
-      const distance = wide - tight * 3.4;
-      camera.position.set(3.1 - tight * 1.3 + paid * 1.65, 4.8 + tight * 2.3, distance);
-      look.set(-0.42 + paid * 0.78, 0.72 + tight * 0.75, 0);
+      const distance = Math.max(18.2 - tight * 1.2, 23 / camera.aspect);
+      camera.position.set(2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
+      look.set(0.18 + paid * 0.26, 0.15 + tight * 0.22, 0);
       camera.lookAt(look);
       renderer.render(model.scene, camera);
 
