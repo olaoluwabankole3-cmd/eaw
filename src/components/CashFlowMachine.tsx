@@ -276,6 +276,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
 }) {
   const host = useRef<HTMLDivElement>(null);
   const invoiceTag = useRef<HTMLSpanElement>(null);
+  const invoiceLeader = useRef<HTMLSpanElement>(null);
   const salesTag = useRef<HTMLSpanElement>(null);
   const cashTag = useRef<HTMLSpanElement>(null);
   const bridgeTag = useRef<HTMLSpanElement>(null);
@@ -380,14 +381,20 @@ export default function CashFlowMachine({ progress, step, reduced }: {
 
       const tight = smooth(0.10, 0.37, p) * (1 - smooth(0.51, 0.81, p));
       const compact = window.innerWidth < 768 || (window.innerWidth < 1024 && window.innerHeight <= 490);
+      const bridgeDetail = smooth(0.35, 0.55, p) * (1 - smooth(0.65, 0.8, p));
+      const pressDetail = smooth(0.72, 0.847, p) * (1 - smooth(0.91, 0.995, p));
+      const detail = Math.max(bridgeDetail, pressDetail);
+      const portrait = compact && window.innerHeight > 490;
+      const focusX = 0.18 + paid * 0.22;
+      const panX = (invoiceX - focusX) * detail * (portrait ? 0.83 : 0.67);
       if (compact) {
-        const distance = Math.max(18.2, (24.2 - tight * 0.5) / camera.aspect);
-        camera.position.set(distance * (0.46 - tight * 0.04), distance * (0.56 + tight * 0.03), distance * 0.72);
-        look.set(0.18 + paid * 0.22, -0.48 + tight * 0.18, 0);
+        const distance = Math.max(17.4, (22.9 - tight * 0.4) / camera.aspect) * (1 - detail * (portrait ? 0.33 : 0.18));
+        camera.position.set(panX + distance * (0.49 - tight * 0.05), distance * (0.56 + tight * 0.03), distance * 0.70);
+        look.set(focusX + panX, THREE.MathUtils.lerp(-0.43 + tight * 0.18, 1.02, detail), 0);
       } else {
-        const distance = Math.max(19 - tight * 1.2, 25 / camera.aspect);
-        camera.position.set(2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
-        look.set(0.18 + paid * 0.26, 0.15 + tight * 0.22, 0);
+        const distance = Math.max(18.1 - tight * 1.1, 24.4 / camera.aspect) * (1 - detail * 0.24);
+        camera.position.set(panX + 2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
+        look.set(focusX + panX, THREE.MathUtils.lerp(0.15 + tight * 0.22, 0.98, detail), 0);
       }
       camera.lookAt(look);
       renderer.render(model.scene, camera);
@@ -402,13 +409,35 @@ export default function CashFlowMachine({ progress, step, reduced }: {
         label.style.opacity = String(opacity);
       }
       const invoiceLabel = model.paidMark.visible ? "INV-1042 · Paid" : "INV-1042";
-      if (invoiceTag.current && invoiceTag.current.textContent !== invoiceLabel) {
-        invoiceTag.current.textContent = invoiceLabel;
+      const badge = invoiceTag.current;
+      const leader = invoiceLeader.current;
+      if (badge && leader) {
+        if (badge.textContent !== invoiceLabel) badge.textContent = invoiceLabel;
+        projected.set(invoiceX, model.invoiceY, 0).project(camera);
+        const paperX = (projected.x * 0.5 + 0.5) * width;
+        let paperTop = height;
+        // Position the callout beyond the projected sheet, regardless of camera angle.
+        for (const dx of [-0.47, 0.47]) {
+          for (const z of [-0.35, 0.35]) {
+            projected.set(invoiceX + dx, model.invoiceY + 0.0275, z).project(camera);
+            paperTop = Math.min(paperTop, (0.5 - projected.y * 0.5) * height);
+          }
+        }
+        const badgeHalf = badge.offsetWidth / 2;
+        const pressOffset = pressDetail * (compact ? 31 : 52);
+        const badgeX = THREE.MathUtils.clamp(paperX + pressOffset, badgeHalf + 8, width - badgeHalf - 8);
+        const badgeBottom = paperTop - (compact ? 22 : 32);
+        const lineX = paperX - badgeX;
+        const lineY = paperTop - 5 - badgeBottom;
+        badge.style.transform = `translate(${badgeX}px,${badgeBottom}px) translate(-50%, -100%)`;
+        badge.style.opacity = "1";
+        leader.style.width = `${Math.hypot(lineX, lineY)}px`;
+        leader.style.transform = `translate(${badgeX}px,${badgeBottom}px) rotate(${Math.atan2(lineY, lineX)}rad)`;
+        leader.style.opacity = "1";
       }
-      placeLabel(invoiceTag.current, model.invoice.position.x, model.invoice.position.y + 0.48, 0.8, 1);
       placeLabel(salesTag.current, -4.6, -0.48, 1.7, 1 - tight * 0.78);
       placeLabel(cashTag.current, 4.6, -0.48, 1.7, 1 - tight * 0.78);
-      placeLabel(bridgeTag.current, 0, model.bridge.position.y + 0.52, -0.7, smooth(0.35, 0.46, p) * (1 - smooth(0.62, 0.76, p)));
+      placeLabel(bridgeTag.current, 0.18, 3.48, -0.94, smooth(0.35, 0.46, p) * (1 - smooth(0.62, 0.76, p)));
     }
     frame = requestAnimationFrame(draw);
     return () => {
@@ -426,7 +455,8 @@ export default function CashFlowMachine({ progress, step, reduced }: {
 
   return <div className="cash-machine" aria-hidden="true">
     <div className="cash-machine-renderer" ref={host} />
-    <span className="cash-invoice-marker" ref={invoiceTag}>INV-1042</span>
+    <span className="cash-invoice-leader" ref={invoiceLeader} />
+    <span className="cash-invoice-marker cash-paper-callout" ref={invoiceTag}>INV-1042</span>
     <span className="cash-invoice-marker cash-machine-label" ref={salesTag}>Sales</span>
     <span className="cash-invoice-marker cash-machine-label" ref={cashTag}>Cash collected</span>
     <span className="cash-invoice-marker" ref={bridgeTag}>Finance takes ownership</span>

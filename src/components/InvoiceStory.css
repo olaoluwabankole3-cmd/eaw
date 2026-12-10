@@ -19,7 +19,7 @@
 .execution-story--invoice .execution-copy > p:not(.execution-eyebrow) { max-width: 27rem; }
 .execution-story--invoice .execution-copy button { pointer-events: auto; }
 .cash-story { position: absolute; inset: 0; margin: 0; }
-.cash-machine { position: absolute; inset: 0 1% 8% 22%; }
+.cash-machine { position: absolute; inset: 0 .5% 8% 17%; }
 .cash-machine-renderer, .cash-machine-renderer canvas, .cash-machine-renderer svg { display: block; width: 100%; height: 100%; }
 .cash-machine-renderer svg { background: transparent !important; }
 .cash-invoice-marker {
@@ -34,6 +34,17 @@
   font: 700 .64rem/1.2 var(--font-mono);
   white-space: nowrap;
   opacity: 0;
+}
+.cash-paper-callout { z-index: 1; pointer-events: none; }
+.cash-invoice-leader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  background: #efc68c;
 }
 .cash-machine-label {
   color: #f5d19c;
