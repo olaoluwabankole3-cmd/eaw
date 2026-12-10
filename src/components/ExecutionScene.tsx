@@ -1,19 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { SVGRenderer } from "three/addons/renderers/SVGRenderer.js";
 
-type Point = [number, number];
-const warehouse: Point = [-8, 6];
-const stores: Point[] = [[7, 5], [7, -5], [-2, -5]];
-const routes: Point[][] = [
-  [warehouse, [-8, 2], [7, 2], stores[0], [7, 2], [-2, 2], stores[2], [-2, 2], [7, 2], stores[1]],
-  [warehouse, [-8, -5], stores[2], stores[1], stores[0]],
-];
-const brass = 0xd5ae75;
+const gold = 0xd9b580;
+const slate = 0x527087;
+const ink = 0x20364e;
+const paper = 0xe1dfd4;
 
-function box(parent: THREE.Object3D, size: [number, number, number], position: [number, number, number], color: number, metalness = 0) {
+function box(parent: THREE.Object3D, size: [number, number, number], position: [number, number, number], color: number) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(...size),
-    new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.74 }),
+    new THREE.MeshLambertMaterial({ color }),
   );
   mesh.position.set(...position);
   mesh.castShadow = true;
@@ -22,216 +19,184 @@ function box(parent: THREE.Object3D, size: [number, number, number], position: [
   return mesh;
 }
 
-function building(parent: THREE.Object3D, [x, z]: Point, depot = false) {
-  const width = depot ? 4.4 : 2.5;
-  const depth = depot ? 2.8 : 1.75;
-  const height = depot ? 1.95 : 1.12;
-  box(parent, [width + 0.75, 0.14, depth + 0.66], [x, 0.08, z], 0x65717a);
-  box(parent, [width, height, depth], [x, height / 2 + 0.15, z], depot ? 0x84929d : 0x566875);
-  box(parent, [width + 0.18, 0.16, depth + 0.18], [x, height + 0.22, z], 0x253d54);
-  for (let i = -1; i <= 1; i++) {
-    const doorX = x + i * (depot ? 1.26 : 0.68);
-    const doorWidth = depot ? 0.94 : 0.46;
-    const doorZ = z - depth / 2 - 0.025;
-    box(parent, [doorWidth, depot ? 1.24 : 0.6, 0.05], [doorX, depot ? 0.8 : 0.65, doorZ], 0x142535);
-    if (depot) {
-      for (let slat = 0; slat < 6; slat++) {
-        box(parent, [doorWidth, 0.023, 0.035], [doorX, 0.38 + slat * 0.15, doorZ - 0.03], 0x71838e);
-      }
-      box(parent, [0.72, 0.055, 0.65], [doorX, 0.18, doorZ - 0.45], 0x8d704d);
-    }
-  }
-  box(parent, [width - 0.28, 0.075, 0.3], [x, height + 0.01, z - depth / 2 - 0.12], brass, 0.4);
-}
-
-function routeMesh(points: Point[], color: number) {
-  const line = new THREE.CurvePath<THREE.Vector3>();
-  points.slice(1).forEach(([x, z], i) => {
-    const [previousX, previousZ] = points[i];
-    line.add(new THREE.LineCurve3(new THREE.Vector3(previousX, 0.105, previousZ), new THREE.Vector3(x, 0.105, z)));
+function document(parent: THREE.Object3D, x: number, z: number, color = paper) {
+  const sheet = new THREE.Group();
+  sheet.position.set(x, 0, z);
+  parent.add(sheet);
+  box(sheet, [2.5, 0.12, 3.3], [0, 0, 0], color);
+  box(sheet, [1.33, 0.025, 0.13], [-0.36, 0.071, -1.19], gold);
+  [1.95, 1.55, 1.77, 1.22].forEach((length, index) => {
+    box(sheet, [length, 0.024, 0.055], [(length - 1.95) / 2, 0.074, -0.65 + 0.28 * index], slate);
   });
-  const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.34 });
-  line.curves.forEach((curve) => group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 1, 0.047, 8), material)));
-  return { group, line };
+  return sheet;
 }
 
-function setup(host: HTMLDivElement) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+function makeRenderer(host: HTMLDivElement) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  } catch {
+    renderer = new SVGRenderer();
+    renderer.setPrecision(2);
+  }
   host.appendChild(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 110);
-  scene.add(new THREE.HemisphereLight(0xe7edf1, 0x233447, 2.05));
-  const sun = new THREE.DirectionalLight(0xffdfb3, 2.7);
-  sun.position.set(-9, 16, -11);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, far: 65 });
-  sun.shadow.normalBias = 0.035;
-  scene.add(sun);
-
-  box(scene, [26, 0.36, 19], [0, -0.21, 0], 0x1c3448);
-  const city = new THREE.Group();
-  scene.add(city);
-  for (const x of [-8, -2, 7]) {
-    box(city, [1.17, 0.035, 15.5], [x, 0, 0], 0x344552);
-    for (let z = -7; z <= 7; z += 1.1) box(city, [0.028, 0.015, 0.48], [x, 0.026, z], 0xa4a89e);
-  }
-  for (const z of [-5, 2, 6]) {
-    box(city, [22, 0.035, 1.18], [0, 0, z], 0x344552);
-    for (let x = -10; x <= 10; x += 1.1) box(city, [0.48, 0.015, 0.028], [x, 0.029, z], 0xa4a89e);
-  }
-
-  building(city, [-8, 7.65], true);
-  stores.forEach(([x, z]) => building(city, [x + 1.85, z]));
-  const blocks: Point[] = [[-5.1, -1.8], [1.4, -1.2], [2.4, 4.1], [4.1, 4.1], [-4.7, 3.8], [-10.4, -3.2], [9.8, -0.7], [3.8, -7], [-5.3, -7.1]];
-  blocks.forEach(([x, z], i) => {
-    const height = 0.45 + (i % 4) * 0.26;
-    box(city, [1.08, height, 1.13], [x, height / 2, z], i % 2 ? 0x41566a : 0x304858);
-    box(city, [1.19, 0.08, 1.22], [x, height + 0.025, z], 0x6b7a80);
-  });
-
-  const deliveryMarkers = stores.map(([x, z]) => {
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.27, 0.34, 24),
-      new THREE.MeshBasicMaterial({ color: brass, side: THREE.DoubleSide }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, 0.055, z);
-    scene.add(ring);
-    return ring;
-  });
-
-  const truck = new THREE.Group();
-  box(truck, [1.18, 0.11, 0.5], [0, 0.18, 0], 0x11212d);
-  box(truck, [0.77, 0.43, 0.49], [-0.15, 0.42, 0], 0xd8d7cd);
-  box(truck, [0.39, 0.32, 0.47], [0.43, 0.34, 0], 0xac8147);
-  box(truck, [0.028, 0.12, 0.35], [0.633, 0.445, 0], 0x3b6071);
-  box(truck, [0.029, 0.052, 0.4], [0.635, 0.245, 0], 0xf0dec3);
-  for (const x of [-0.36, 0.43]) for (const z of [-0.24, 0.24]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.085, 12), new THREE.MeshStandardMaterial({ color: 0x141820 }));
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(x, 0.13, z);
-    truck.add(wheel);
-  }
-  scene.add(truck);
-
-  const paths = [routeMesh(routes[0], 0xcf895b), routeMesh(routes[1], brass)];
-  paths.forEach(({ group }) => scene.add(group));
-
-  return { scene, camera, renderer, truck, paths, deliveryMarkers };
+  return renderer;
 }
 
-interface Props { chapter: number; optimized: boolean; active: boolean; reduced: boolean }
+function makeScene() {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight(0xe8ecf7, 0.85));
+  const light = new THREE.DirectionalLight(0xffdfb6, 2.25);
+  light.position.set(-4, 9, 5);
+  light.castShadow = true;
+  light.shadow.mapSize.set(1024, 1024);
+  Object.assign(light.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 30 });
+  light.shadow.normalBias = 0.035;
+  scene.add(light);
 
-export default function ExecutionScene({ chapter, optimized, active, reduced }: Props) {
+  const workspace = new THREE.Group();
+  scene.add(workspace);
+  box(workspace, [12.2, 0.28, 8.2], [0, -0.42, 0], 0x263f53);
+  box(workspace, [11.95, 0.12, 7.92], [0, -0.24, 0], 0x36526a);
+
+  const [diagnose, prioritize, execute, review] = Array.from({ length: 4 }, () => {
+    const group = new THREE.Group();
+    workspace.add(group);
+    return group;
+  });
+
+  const records = [
+    document(diagnose, -3.15, 0.35),
+    document(diagnose, 0, -0.55, 0xb8c7cc),
+    document(diagnose, 3.15, 0.45),
+  ];
+  records[0].rotation.y = -0.2;
+  records[2].rotation.y = 0.19;
+  const finding = box(diagnose, [7.9, 0.1, 0.085], [0, 0.13, 1.48], gold);
+  records.forEach((record) => box(record, [0.47, 0.06, 0.34], [0.61, 0.085, 0.8], gold));
+
+  const strategy = new THREE.Group();
+  prioritize.add(strategy);
+  box(strategy, [5.9, 0.13, 4.55], [0, 0.05, 0], paper);
+  box(strategy, [3.95, 0.03, 0.14], [-0.55, 0.13, -1.65], slate);
+  for (let row = 0; row < 3; row++) {
+    const z = -0.84 + row * 0.92;
+    box(strategy, [0.37, 0.06, 0.37], [-2.15, 0.15, z], row === 0 ? gold : slate);
+    box(strategy, [3.4 - row * 0.38, 0.03, 0.08], [-0.03, 0.135, z], ink);
+  }
+  const priorityCards = [
+    box(prioritize, [2.4, 0.13, 0.67], [-4.3, 0.14, 1.1], slate),
+    box(prioritize, [2.4, 0.13, 0.67], [4.3, 0.14, 1.1], slate),
+  ];
+  const decision = box(strategy, [0.91, 0.17, 0.85], [1.75, 0.25, -0.75], gold);
+
+  const milestone = [-3.7, 0, 3.7].map((x, index) => {
+    const card = document(execute, x, 0.25, index === 1 ? paper : 0xb8c7cc);
+    box(card, [2.2, 0.04, 0.24], [0, 0.081, 1.25], gold);
+    return card;
+  });
+  box(execute, [8.1, 0.055, 0.085], [0, 0.06, 2.46], gold);
+  const marker = box(execute, [0.26, 0.2, 0.44], [-3.7, 0.15, 2.46], gold);
+
+  const scorecard = new THREE.Group();
+  review.add(scorecard);
+  box(scorecard, [8.8, 0.14, 4.65], [0, 0.04, 0], ink);
+  const bars = Array.from({ length: 6 }, (_, i) => {
+    const height = [0.65, 1.15, 0.82, 1.69, 0.94, 1.9][i];
+    return { mesh: box(scorecard, [0.61, 1, 0.55], [-3.1 + i * 1.24, 0, 0.52], i % 2 ? gold : slate), height };
+  });
+  box(scorecard, [7.6, 0.025, 0.07], [0, 0.13, 1.2], paper);
+  return { scene, workspace, groups: [diagnose, prioritize, execute, review], records, finding, priorityCards, decision, milestone, marker, bars };
+}
+
+interface Props {
+  chapter: number;
+  active: boolean;
+  reduced: boolean;
+}
+
+export default function ExecutionScene({ chapter, active, reduced }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const state = useRef({ chapter, optimized, active, reduced });
-  state.current = { chapter, optimized, active, reduced };
-  const [unavailable, setUnavailable] = useState(false);
+  const state = useRef({ chapter, active, reduced });
+  state.current = { chapter, active, reduced };
 
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    let view: ReturnType<typeof setup>;
-    try {
-      view = setup(element);
-    } catch {
-      setUnavailable(true);
-      return;
-    }
-    const { scene, camera, renderer, truck, paths, deliveryMarkers } = view;
-    const focus = new THREE.Vector3();
-    const nextFocus = new THREE.Vector3();
-    const nextPosition = new THREE.Vector3();
+    const renderer = makeRenderer(element);
+    const model = makeScene();
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 80);
+    const goal = new THREE.Vector3();
+    const focus = new THREE.Vector3(0, 0, 0);
     let frame = 0;
     let lastTime = 0;
-    let travel = 0;
-    let previousKey = "";
-    let needsRender = true;
+    let chapterStart = 0;
+    let lastChapter = -1;
+    let dirty = true;
     let cameraReady = false;
-    const observer = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = element;
-      if (!clientWidth || !clientHeight) return;
-      renderer.setSize(clientWidth, clientHeight, false);
-      camera.aspect = clientWidth / clientHeight;
+    const resize = new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = element;
+      if (!width || !height) return;
+      renderer.setSize(width, height);
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      needsRender = true;
+      dirty = true;
     });
-    observer.observe(element);
+    resize.observe(element);
 
     function draw(time: number) {
       frame = requestAnimationFrame(draw);
-      const { active, chapter, optimized, reduced } = state.current;
-      const delta = Math.min((time - lastTime) / 1000, 0.045);
-      lastTime = time;
+      const { chapter, active, reduced } = state.current;
       if (!active) return;
-      const key = chapter + ":" + optimized + ":" + reduced;
-      if (key !== previousKey) {
-        previousKey = key;
-        travel = 0;
-        needsRender = true;
+      if (chapter !== lastChapter) {
+        lastChapter = chapter;
+        chapterStart = time;
+        dirty = true;
       }
-      if (reduced && !needsRender) return;
-      const portrait = camera.aspect < 0.95;
-      const path = paths[optimized ? 1 : 0].line;
-      const journey = chapter === 0 ? 0.012 : chapter === 3 ? 0.98 : reduced ? 0.44 : (travel % 10) / 10;
-      travel += delta;
-      const point = path.getPointAt(journey);
-      const direction = path.getTangentAt(journey);
-      truck.position.set(point.x, 0, point.z);
-      truck.rotation.y = Math.atan2(-direction.z, direction.x);
-      paths[0].group.visible = chapter > 0 && !optimized;
-      paths[1].group.visible = chapter > 0 && optimized;
-      deliveryMarkers.forEach((marker, i) => {
-        marker.visible = chapter > 0;
-        marker.material.color.setHex(!optimized && i === 2 ? 0xd78161 : brass);
+      if (reduced ? !dirty : time - lastTime < 1000 / 28 && !dirty) return;
+      lastTime = time;
+      const progress = reduced ? 1 : Math.min(1, (time - chapterStart) / 1350);
+      const reveal = 1 - (1 - progress) ** 3;
+      model.groups.forEach((group, index) => { group.visible = index === chapter; });
+      model.records.forEach((record, index) => {
+        record.position.y = (1 - reveal) * (index === 1 ? 0.27 : 0.13);
+        record.position.x = (index - 1) * (3.15 + (1 - reveal) * 0.46);
       });
-
-      if (chapter === 0) {
-        nextFocus.set(-7, 0.65, 6);
-        nextPosition.set(portrait ? -3 : -1, portrait ? 5.6 : 5.2, portrait ? -2.5 : -3.5);
-      } else if (portrait) {
-        nextFocus.set(point.x * 0.76, 0.05, point.z * 0.65);
-        nextPosition.copy(nextFocus).add(new THREE.Vector3(7.5, 12.5, 11.5));
-      } else {
-        nextFocus.set(0, 0, 0);
-        nextPosition.set(chapter === 3 ? -13 : 15, chapter === 3 ? 17 : 24, chapter === 3 ? 16 : 18);
-      }
-      const ease = !cameraReady || reduced ? 1 : 1 - Math.exp(-delta * 3.2);
-      camera.position.lerp(nextPosition, ease);
-      focus.lerp(nextFocus, ease);
+      model.finding.scale.x = Math.max(0.001, reveal);
+      model.priorityCards.forEach((card, index) => { card.position.x = (index ? 1 : -1) * (4.42 - reveal * 0.21); });
+      model.decision.position.y = 0.24 + (1 - reveal) * 0.75;
+      model.milestone.forEach((card, index) => { card.position.y = Math.max(0, 1 - progress * 2 + index * 0.28) * 0.38; });
+      model.marker.position.x = -3.7 + reveal * 7.4;
+      model.bars.forEach(({ mesh, height }) => {
+        mesh.scale.y = Math.max(0.02, height * reveal);
+        mesh.position.y = 0.12 + mesh.scale.y / 2;
+      });
+      const portrait = camera.aspect < 1.1;
+      goal.set(portrait ? 8 : 7 + chapter * 0.75, portrait ? 15 : 12, portrait ? 15 : 11.5);
+      camera.position.lerp(goal, cameraReady && !reduced ? 0.13 : 1);
       camera.lookAt(focus);
-      renderer.render(scene, camera);
+      model.workspace.rotation.y = -0.12 + 0.045 * chapter + (reduced ? 0 : Math.sin(time * 0.00105) * 0.035);
+      renderer.render(model.scene, camera);
       cameraReady = true;
-      needsRender = false;
+      dirty = false;
     }
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
-      const materials = new Set<THREE.Material>();
-      scene.traverse((object) => {
+      resize.disconnect();
+      model.scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
-          const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
-          meshMaterials.forEach((material) => materials.add(material));
+          (object.material as THREE.Material).dispose();
         }
       });
-      materials.forEach((material) => material.dispose());
-      renderer.dispose();
+      if (renderer instanceof THREE.WebGLRenderer) renderer.dispose();
       renderer.domElement.remove();
     };
   }, []);
 
-  return <div ref={host} className="execution-scene" aria-hidden="true">
-    {unavailable && <div className={`execution-map-fallback ${optimized ? "execution-map-fallback--after" : ""}`}>
-      <div /><div /><div /><div />
-    </div>}
-  </div>;
+  return <div className="execution-scene" ref={host} aria-hidden="true" />;
 }

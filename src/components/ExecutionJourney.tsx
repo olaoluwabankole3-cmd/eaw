@@ -5,10 +5,34 @@ import "./ExecutionJourney.css";
 const ExecutionScene = lazy(() => import("./ExecutionScene"));
 
 const chapters = [
-  { title: "From the warehouse floor.", description: "Follow a delivery through a model Lagos distribution network." },
-  { title: "See where delivery slows.", description: "The same truck crosses the network twice while a retailer waits for stock." },
-  { title: "Give every stop a better route.", description: "Group nearby stops into one delivery loop and compare the two runs." },
-  { title: "Bring the results into view.", description: "Connect what happened on the road to the measures your team reviews." },
+  {
+    label: "Diagnose",
+    title: "Find what is holding the business back.",
+    description: "EAW works with leaders and frontline teams to trace problems through sales, operations, and finance.",
+    evidence: ["Sales performance", "Operating costs", "Cash and controls"],
+    output: "A clear diagnosis of where performance is breaking down.",
+  },
+  {
+    label: "Decide",
+    title: "Agree on the changes that matter most.",
+    description: "EAW and the leadership team rank opportunities by business impact, then agree on what to tackle first.",
+    evidence: ["Expected impact", "Effort to deliver", "Leadership decision"],
+    output: "A short list of priorities and an owner for each one.",
+  },
+  {
+    label: "Execute",
+    title: "Put the plan to work with your team.",
+    description: "EAW advisors work alongside managers to redesign workflows, coach frontline teams, and establish a review rhythm.",
+    evidence: ["Process redesign", "Team coaching", "Weekly review"],
+    output: "A plan the team can run, with owners and milestones.",
+  },
+  {
+    label: "Measure",
+    title: "Show leadership what changed.",
+    description: "EAW helps the team compare performance with the baseline and use the evidence to decide what to adjust next.",
+    evidence: ["Sales conversion", "Cost to serve", "Cash reconciliation"],
+    output: "A scorecard management can use to make its next decision.",
+  },
 ];
 
 function useReducedMotion() {
@@ -22,19 +46,10 @@ function useReducedMotion() {
   return reduced;
 }
 
-function RouteToggle({ optimized, onSelect }: { optimized: boolean; onSelect: (optimized: boolean) => void }) {
-  return <div className="execution-toggle" role="group" aria-label="Compare delivery routes">
-    <button type="button" aria-pressed={!optimized} onClick={() => onSelect(false)}>Before</button>
-    <button type="button" aria-pressed={optimized} onClick={() => onSelect(true)}>After</button>
-  </div>;
-}
-
-function Indicators() {
-  return <dl className="execution-indicators" aria-label="Illustrative reporting measures">
-    <div><dt>On-time delivery</dt><dd>Delivery windows met</dd></div>
-    <div><dt>Stock availability</dt><dd>Stores replenished</dd></div>
-    <div><dt>Cash reconciliation</dt><dd>Receipts matched</dd></div>
-  </dl>;
+function Evidence({ items }: { items: string[] }) {
+  return <ul className="execution-evidence" aria-label="What EAW reviews">
+    {items.map((item) => <li key={item}>{item}</li>)}
+  </ul>;
 }
 
 export default function ExecutionJourney({ children, onExplore }: { children: ReactNode; onExplore: () => void }) {
@@ -45,8 +60,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
   const [revealed, setRevealed] = useState(false);
   const [active, setActive] = useState(false);
   const [loadScene, setLoadScene] = useState(false);
-  const [comparison, setComparison] = useState<boolean | null>(null);
-  const optimized = comparison ?? chapter >= 2;
+
 
   useEffect(() => {
     const region = area.current;
@@ -85,9 +99,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
     };
   }, [reduced]);
 
-  useEffect(() => { setComparison(null); }, [chapter]);
-
-  const currentChapter = chapters[chapter];
+  const currentChapter = chapters[reduced ? 1 : chapter];
   return <div className="execution-journey" ref={area}>
     <div className="execution-stage" ref={stage} data-revealed={revealed}>
       <div className="execution-opening" inert={revealed && !reduced}>
@@ -96,17 +108,17 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
       <section className="execution-story" aria-label="How EAW brings strategy into execution" inert={!revealed && !reduced}>
         <div className="execution-visual">
           {loadScene && <Suspense fallback={null}>
-            <ExecutionScene chapter={reduced ? 2 : chapter} optimized={optimized} active={active} reduced={reduced} />
+            <ExecutionScene chapter={reduced ? 1 : chapter} active={active} reduced={reduced} />
           </Suspense>}
         </div>
-        <div className="execution-copy">
-          <p className="execution-eyebrow">Route-to-market advisory</p>
-          <h2>{reduced ? "From the warehouse floor to the boardroom." : currentChapter.title}</h2>
-          <p>{reduced ? "Explore how grouping deliveries can simplify a route, then see what the team can track." : currentChapter.description}</p>
-          {(chapter >= 2 || reduced) && <RouteToggle optimized={optimized} onSelect={setComparison} />}
-          <button className="execution-link" type="button" onClick={onExplore}>Explore route-to-market advisory <ArrowRight size={16} /></button>
+        <div className="execution-copy" key={currentChapter.label}>
+          <p className="execution-eyebrow">How EAW advises · {currentChapter.label}</p>
+          <h2>{currentChapter.title}</h2>
+          <p>{currentChapter.description}</p>
+          <p className="execution-output">{currentChapter.output}</p>
+          <button className="execution-link" type="button" onClick={onExplore}>Explore an advisory engagement <ArrowRight size={16} /></button>
         </div>
-        {(chapter === 3 || reduced) && <Indicators />}
+        <Evidence items={currentChapter.evidence} />
       </section>
       <div aria-hidden="true" className="execution-fabric execution-fabric--left" />
       <div aria-hidden="true" className="execution-fabric execution-fabric--right" />
@@ -116,7 +128,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
 
 export function RouteToMarketPage({ onConsult }: { onConsult: () => void }) {
   const reduced = useReducedMotion();
-  const [optimized, setOptimized] = useState(false);
+  const [step, setStep] = useState(0);
   return <article className="execution-service">
     <header>
       <p className="execution-eyebrow">Advisory services</p>
@@ -125,11 +137,18 @@ export function RouteToMarketPage({ onConsult }: { onConsult: () => void }) {
     </header>
     <div className="execution-service-demo">
       <div className="execution-visual"><Suspense fallback={null}>
-        <ExecutionScene chapter={2} optimized={optimized} active reduced={reduced} />
+        <ExecutionScene chapter={step} active reduced={reduced} />
       </Suspense></div>
       <div className="execution-service-controls">
-        <RouteToggle optimized={optimized} onSelect={setOptimized} />
-        <p>{optimized ? "Nearby deliveries share one loop through the network." : "Separate runs send the same truck back through streets it already covered."}</p>
+        <div className="execution-toggle" role="group" aria-label="Advisory engagement stages">
+          {chapters.map(({ label }, index) => <button key={label} type="button" aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>)}
+        </div>
+        <p>{[
+          "EAW reviews sales coverage, delivery costs, and distributor performance with your team.",
+          "Leadership agrees which territories, channels, or distributor roles to redesign first.",
+          "EAW helps managers pilot the changes and builds a review rhythm with the people doing the work.",
+          "Management compares coverage, cost to serve, and service levels with the baseline.",
+        ][step]}</p>
       </div>
     </div>
     <div className="execution-service-method">
