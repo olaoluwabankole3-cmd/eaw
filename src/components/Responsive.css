@@ -139,11 +139,27 @@
   .eaw-redesign { --eaw-compact-header: 3.4rem; }
   .eaw-redesign .execution-stage { top: var(--execution-header); }
   .eaw-redesign .execution-story { height: calc(100svh - var(--execution-header)); min-height: 235px; }
-  .execution-story--invoice .cash-story { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 1fr auto auto; gap: .35rem .9rem; }
-  .execution-story--invoice .cash-machine { grid-column: 2; grid-row: 1 / 3; margin: 0; }
-  .execution-story--invoice .execution-copy { grid-column: 1; grid-row: 1; align-self: end; }
-  .execution-story--invoice .cash-results { grid-column: 1; grid-row: 2; }
-  .execution-story--invoice .cash-story-caption { grid-column: 1 / -1; grid-row: 3; }
+  .execution-story--invoice .cash-story {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    grid-template-rows: 1fr auto auto;
+    gap: .35rem .9rem;
+    padding: .35rem clamp(1rem, 4vw, 2.4rem) max(.45rem, env(safe-area-inset-bottom));
+  }
+  .execution-story--invoice .cash-machine { position: relative; inset: auto; min-height: 0; grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  .execution-story--invoice .execution-copy,
+  .execution-story--invoice:has(.cash-results) .execution-copy {
+    position: relative;
+    inset: auto;
+    width: auto;
+    padding: 0;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+  .execution-story--invoice .cash-results { position: static; grid-column: 1; grid-row: 2; padding: .4rem .55rem; gap: .45rem; }
+  .execution-story--invoice .cash-story-caption { position: static; grid-column: 1 / -1; grid-row: 3; margin: 0; padding-top: .4rem; }
+  .execution-story--invoice .execution-link { margin-block: .25rem .1rem; }
   .execution-story--invoice .execution-copy h2 { font-size: clamp(1.3rem, 3.8vw, 2.35rem); }
   .execution-story--invoice .execution-copy > p:not(.execution-eyebrow) { font-size: .76rem; }
 }
