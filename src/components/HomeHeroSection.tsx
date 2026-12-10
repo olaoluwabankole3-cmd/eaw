@@ -136,9 +136,30 @@ export default function HomeHeroSection({
 }: HomeHeroSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [onScreen, setOnScreen] = useState(true);
+  const hero = useRef<HTMLElement>(null);
+  const heroVideo = useRef<HTMLVideoElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
+    const element = hero.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setOnScreen(entry.isIntersecting);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideo.current;
+    if (!video) return;
+    if (onScreen) void video.play().catch(() => {});
+    else video.pause();
+  }, [onScreen, currentSlide]);
+
+  useEffect(() => {
+    if (!onScreen) return;
     setProgress(0);
     const duration = 6000;
     const intervalTime = 50; 
@@ -157,7 +178,7 @@ export default function HomeHeroSection({
     }, intervalTime);
 
     return () => clearInterval(interval);
-  }, [currentSlide]);
+  }, [currentSlide, onScreen]);
 
   const handlePrev = () => {
     setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
@@ -208,6 +229,7 @@ export default function HomeHeroSection({
   return (
     <section
       id="hero-section"
+      ref={hero}
       onTouchStart={(event) => {
         if (event.touches.length !== 1 || (event.target as Element).closest("button")) {
           touchStart.current = null;
@@ -236,7 +258,8 @@ export default function HomeHeroSection({
           <motion.video
             key={currentSlide}
             src={activeSlide.videoUrl}
-            autoPlay
+            ref={heroVideo}
+            autoPlay={onScreen}
             loop
             muted
             playsInline

@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SVGRenderer } from "three/addons/renderers/SVGRenderer.js";
 
 const gold = 0xc99255;
@@ -33,6 +34,41 @@ function brushedMetal() {
   return texture;
 }
 
+// Parts that share a parent move together. Batch their geometry by material
+// and shadow behavior while keeping treads and other independently moving parts separate.
+function batchRigidMeshes(parent: THREE.Group, moving: Set<THREE.Object3D>) {
+  const batches = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]>();
+  for (const part of parent.children) {
+    if (!(part instanceof THREE.Mesh) || Array.isArray(part.material) || moving.has(part)) continue;
+    const key = `${part.material.id}:${part.castShadow}:${part.receiveShadow}`;
+    const meshes = batches.get(key) ?? [];
+    meshes.push(part);
+    batches.set(key, meshes);
+  }
+  for (const meshes of batches.values()) {
+    if (meshes.length < 2) continue;
+    const geometries = meshes.map(mesh => {
+      mesh.updateMatrix();
+      const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      return geometry.applyMatrix4(mesh.matrix);
+    });
+    const merged = mergeGeometries(geometries);
+    geometries.forEach(geometry => geometry.dispose());
+    if (!merged) continue;
+    const batch = new THREE.Mesh(merged, meshes[0].material);
+    batch.castShadow = meshes[0].castShadow;
+    batch.receiveShadow = meshes[0].receiveShadow;
+    for (const mesh of meshes) {
+      parent.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    parent.add(batch);
+  }
+  for (const child of parent.children) {
+    if (child instanceof THREE.Group) batchRigidMeshes(child, moving);
+  }
+}
+
 function machineModel(webgl: THREE.WebGLRenderer | null) {
   const scene = new THREE.Scene();
   const machine = new THREE.Group();
@@ -41,7 +77,7 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
   const key = new THREE.DirectionalLight(0xffdfb1, 2.7);
   key.position.set(-7, 11, 8);
   key.castShadow = Boolean(webgl);
-  key.shadow.mapSize.set(2048, 1024);
+  key.shadow.mapSize.set(1024, 512);
   Object.assign(key.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 2, far: 32 });
   key.shadow.normalBias = 0.026;
   key.shadow.radius = 3;
@@ -85,7 +121,7 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
   }
   function box(parent: THREE.Object3D, w: number, h: number, d: number, color: number, x: number, y: number, z: number) {
     const geometry = webgl && Math.min(w, h, d) > 0.08
-      ? new RoundedBoxGeometry(w, h, d, 2, Math.min(0.075, Math.min(w, h, d) * 0.22))
+      ? new RoundedBoxGeometry(w, h, d, 1, Math.min(0.075, Math.min(w, h, d) * 0.22))
       : new THREE.BoxGeometry(w, h, d);
     return part(parent, geometry, color, x, y, z);
   }
@@ -266,6 +302,9 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
   paidMark.rotation.y = -0.19;
   const signal = ring(machine, 0.52, 0.026, red, 0, -0.69, 0);
   signal.rotation.x = -Math.PI / 2;
+  if (webgl) {
+    batchRigidMeshes(machine, new Set([signal, returnSpring, paidMark, ...beltRuns.flatMap(run => run.treads)]));
+  }
   return { scene, bridge, beltRuns, beltWrap, beltPitchRadius, leadScrew, travelHeight, pitch, stamp, cam, camHeight, camOffset, camRadius, followerLength, returnSpring, invoice, invoiceY, paidMark, signal, materials, railY, brush, environment };
 }
 
@@ -289,7 +328,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
     let renderer: THREE.WebGLRenderer | SVGRenderer;
     try {
       const webgl = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      webgl.setPixelRatio(Math.min(devicePixelRatio, 1.55));
+      webgl.setPixelRatio(Math.min(devicePixelRatio, 1.4));
       webgl.toneMapping = THREE.ACESFilmicToneMapping;
       webgl.toneMappingExposure = 1.18;
       webgl.shadowMap.enabled = true;
@@ -304,7 +343,23 @@ export default function CashFlowMachine({ progress, step, reduced }: {
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 85);
     const look = new THREE.Vector3();
     const projected = new THREE.Vector3();
-    let width = 0, height = 0, frame = 0, previousTime = 0, sampled = -1, visible = false;
+    const fallback = renderer instanceof SVGRenderer;
+    const labelWidths = new WeakMap<HTMLSpanElement, number>();
+    let width = 0, height = 0, frame = 0, previousTime = 0, nextFallbackFrame = 0, sampled = -1, visible = false;
+    function labelWidth(label: HTMLSpanElement) {
+      const cached = labelWidths.get(label);
+      if (cached !== undefined) return cached;
+      const value = label.offsetWidth;
+      labelWidths.set(label, value);
+      return value;
+    }
+    function invalidateLabelWidths() {
+      for (const label of [invoiceTag.current, salesTag.current, cashTag.current, bridgeTag.current]) {
+        if (label) labelWidths.delete(label);
+      }
+      sampled = -1;
+    }
+    document.fonts?.addEventListener("loadingdone", invalidateLabelWidths);
     const resize = new ResizeObserver(() => {
       width = element.clientWidth;
       height = element.clientHeight;
@@ -312,7 +367,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       renderer.setSize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      sampled = -1;
+      invalidateLabelWidths();
     });
     const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
     resize.observe(element);
@@ -323,10 +378,14 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       if (!visible || !width || !height) return;
       const { step, reduced } = state.current;
       const target = reduced ? [0.2, 0.51, 0.74, 1][step] : progress.current;
-      const p = sampled < 0 || reduced ? target : THREE.MathUtils.lerp(sampled, target, 0.25);
-      if (Math.abs(p - sampled) < 0.00008 || time - previousTime < 33) return;
-      sampled = p;
+      if (fallback && sampled >= 0 && time < nextFallbackFrame - 2) return;
+      const delta = Math.min(time - previousTime, 100);
       previousTime = time;
+      const eased = sampled < 0 || reduced ? target : THREE.MathUtils.damp(sampled, target, 11, delta / 1000);
+      const p = Math.abs(target - eased) < 0.00025 ? target : eased;
+      if (Math.abs(p - sampled) < 0.000002) return;
+      sampled = p;
+      if (fallback) nextFallbackFrame = Math.max(nextFallbackFrame + 1000 / 30, time + 15);
       const repair = smooth(0.35, 0.59, p);
       const feed = smooth(0.03, 0.24, p) * 3.82;
       const transfer = smooth(0.60, 0.84, p) * 5.48;
@@ -404,7 +463,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
         if (!label) return;
         projected.set(x, y, z).project(camera);
         const center = (projected.x * 0.5 + 0.5) * width;
-        const margin = compact ? label.offsetWidth / 2 + 6 : 0;
+        const margin = compact ? labelWidth(label) / 2 + 6 : 0;
         const xPosition = compact ? THREE.MathUtils.clamp(center, margin, width - margin) : center;
         label.style.transform = `translate(${xPosition}px,${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
         label.style.opacity = String(opacity);
@@ -413,7 +472,10 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       const badge = invoiceTag.current;
       const leader = invoiceLeader.current;
       if (badge && leader) {
-        if (badge.textContent !== invoiceLabel) badge.textContent = invoiceLabel;
+        if (badge.textContent !== invoiceLabel) {
+          badge.textContent = invoiceLabel;
+          labelWidths.delete(badge);
+        }
         projected.set(invoiceX, model.invoiceY, 0).project(camera);
         const paperX = (projected.x * 0.5 + 0.5) * width;
         let paperTop = height;
@@ -424,7 +486,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
             paperTop = Math.min(paperTop, (0.5 - projected.y * 0.5) * height);
           }
         }
-        const badgeHalf = badge.offsetWidth / 2;
+        const badgeHalf = labelWidth(badge) / 2;
         const pressOffset = pressDetail * (compact ? 31 : 52);
         const badgeX = THREE.MathUtils.clamp(paperX + pressOffset, badgeHalf + 8, width - badgeHalf - 8);
         const badgeBottom = paperTop - (compact ? 22 : 32);
@@ -443,6 +505,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      document.fonts?.removeEventListener("loadingdone", invalidateLabelWidths);
       resize.disconnect();
       intersection.disconnect();
       model.scene.traverse((object) => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });

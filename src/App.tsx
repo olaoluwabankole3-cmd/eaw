@@ -30,7 +30,6 @@ import {
   Linkedin,
   ArrowUpRight
 } from "lucide-react";
-import AnimatedBackground from "./components/AnimatedBackground";
 import Header from "./components/Header";
 import Logo from "./components/Logo";
 import HomeHeroSection from "./components/HomeHeroSection";
@@ -1016,7 +1015,6 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
     <MotionConfig reducedMotion="user">
     {showIntro && <Preloader onComplete={() => setIntroCompleted(true)} />}
     <div inert={showIntro} data-view={activeTab} className="eaw-redesign bg-[#030712] text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-[#B08D57]/30 selection:text-white relative">
-      {activeTab === "home" && <AnimatedBackground />}
 
       {/* 1. Header/Navbar */}
       <Header
