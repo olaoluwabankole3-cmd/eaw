@@ -1,39 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import InvoiceStory, { invoiceChapters } from "./InvoiceStory";
 import "./ExecutionJourney.css";
 
 const ExecutionScene = lazy(() => import("./ExecutionScene"));
-
-const chapters = [
-  {
-    label: "Diagnose",
-    title: "Find what is holding the business back.",
-    description: "EAW works with leaders and frontline teams to trace problems through sales, operations, and finance.",
-    evidence: ["Sales performance", "Operating costs", "Cash and controls"],
-    output: "A clear diagnosis of where performance is breaking down.",
-  },
-  {
-    label: "Decide",
-    title: "Agree on the changes that matter most.",
-    description: "EAW and the leadership team rank opportunities by business impact, then agree on what to tackle first.",
-    evidence: ["Expected impact", "Effort to deliver", "Leadership decision"],
-    output: "A short list of priorities and an owner for each one.",
-  },
-  {
-    label: "Execute",
-    title: "Put the plan to work with your team.",
-    description: "EAW advisors work alongside managers to redesign workflows, coach frontline teams, and establish a review rhythm.",
-    evidence: ["Process redesign", "Team coaching", "Weekly review"],
-    output: "A plan the team can run, with owners and milestones.",
-  },
-  {
-    label: "Measure",
-    title: "Show leadership what changed.",
-    description: "EAW helps the team compare performance with the baseline and use the evidence to decide what to adjust next.",
-    evidence: ["Sales conversion", "Cost to serve", "Cash reconciliation"],
-    output: "A scorecard management can use to make its next decision.",
-  },
-];
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -46,21 +16,13 @@ function useReducedMotion() {
   return reduced;
 }
 
-function Evidence({ items }: { items: string[] }) {
-  return <ul className="execution-evidence" aria-label="What EAW reviews">
-    {items.map((item) => <li key={item}>{item}</li>)}
-  </ul>;
-}
-
 export default function ExecutionJourney({ children, onExplore }: { children: ReactNode; onExplore: () => void }) {
   const area = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [chapter, setChapter] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [active, setActive] = useState(false);
-  const [loadScene, setLoadScene] = useState(false);
-
+  const [manualChapter, setManualChapter] = useState(0);
 
   useEffect(() => {
     const region = area.current;
@@ -83,8 +45,6 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
       const nextChapter = progress < 0.48 ? 0 : progress < 0.67 ? 1 : progress < 0.85 ? 2 : 3;
       setChapter(nextChapter);
       setRevealed(progress >= 0.12);
-      setActive(reduced || (progress >= 0.12 && bounds.bottom > top && bounds.top < window.innerHeight));
-      if (progress > 0.025 || reduced) setLoadScene(true);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -99,26 +59,24 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
     };
   }, [reduced]);
 
-  const currentChapter = chapters[reduced ? 1 : chapter];
+  const step = reduced ? manualChapter : chapter;
+  const currentChapter = invoiceChapters[step];
   return <div className="execution-journey" ref={area}>
     <div className="execution-stage" ref={stage} data-revealed={revealed}>
       <div className="execution-opening" inert={revealed && !reduced}>
         {children}
       </div>
-      <section className="execution-story" aria-label="How EAW brings strategy into execution" inert={!revealed && !reduced}>
-        <div className="execution-visual">
-          {loadScene && <Suspense fallback={null}>
-            <ExecutionScene chapter={reduced ? 1 : chapter} active={active} reduced={reduced} />
-          </Suspense>}
-        </div>
-        <div className="execution-copy" key={currentChapter.label}>
+      <section className="execution-story execution-story--invoice" aria-label="How EAW advises a business" inert={!revealed && !reduced}>
+        <div className="execution-copy">
           <p className="execution-eyebrow">How EAW advises · {currentChapter.label}</p>
           <h2>{currentChapter.title}</h2>
           <p>{currentChapter.description}</p>
-          <p className="execution-output">{currentChapter.output}</p>
-          <button className="execution-link" type="button" onClick={onExplore}>Explore an advisory engagement <ArrowRight size={16} /></button>
+          {reduced && <div className="execution-toggle" role="group" aria-label="Invoice story stages">
+            {invoiceChapters.map(({ label }, index) => <button key={label} type="button" aria-pressed={step === index} onClick={() => setManualChapter(index)}>{label}</button>)}
+          </div>}
+          {step === 3 && <button className="execution-link" type="button" onClick={onExplore}>Explore EAW’s approach <ArrowRight size={16} /></button>}
         </div>
-        <Evidence items={currentChapter.evidence} />
+        {(revealed || reduced) && <InvoiceStory step={step} />}
       </section>
       <div aria-hidden="true" className="execution-fabric execution-fabric--left" />
       <div aria-hidden="true" className="execution-fabric execution-fabric--right" />
@@ -141,7 +99,7 @@ export function RouteToMarketPage({ onConsult }: { onConsult: () => void }) {
       </Suspense></div>
       <div className="execution-service-controls">
         <div className="execution-toggle" role="group" aria-label="Advisory engagement stages">
-          {chapters.map(({ label }, index) => <button key={label} type="button" aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>)}
+          {invoiceChapters.map(({ label }, index) => <button key={label} type="button" aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>)}
         </div>
         <p>{[
           "EAW reviews sales coverage, delivery costs, and distributor performance with your team.",

@@ -687,7 +687,7 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               
               {/* SECTION 1: HERO STATEMENT */}
               <ExecutionJourney onExplore={() => {
-                navigate("/our-services/route-to-market");
+                navigate("/our-approach");
                 window.scrollTo({ top: 0, behavior: "instant" });
               }}>
                 <HomeHeroSection
