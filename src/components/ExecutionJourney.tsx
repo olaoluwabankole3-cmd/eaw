@@ -19,6 +19,7 @@ function useReducedMotion() {
 export default function ExecutionJourney({ children, onExplore }: { children: ReactNode; onExplore: () => void }) {
   const area = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const machineProgress = useRef(0);
   const reduced = useReducedMotion();
   const [chapter, setChapter] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -42,7 +43,8 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
       pinned.style.setProperty("--fabric-opacity", String(clamp(progress / 0.10)));
       pinned.style.setProperty("--fabric-travel", `${easedOpen * 108}%`);
       pinned.style.setProperty("--fabric-gather", String(1 - open * 0.34));
-      const nextChapter = progress < 0.48 ? 0 : progress < 0.67 ? 1 : progress < 0.85 ? 2 : 3;
+      machineProgress.current = clamp((progress - 0.13) / 0.84);
+      const nextChapter = progress < 0.47 ? 0 : progress < 0.63 ? 1 : progress < 0.85 ? 2 : 3;
       setChapter(nextChapter);
       setRevealed(progress >= 0.12);
     }
@@ -76,7 +78,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
           </div>}
           {step === 3 && <button className="execution-link" type="button" onClick={onExplore}>Explore EAW’s approach <ArrowRight size={16} /></button>}
         </div>
-        {(revealed || reduced) && <InvoiceStory step={step} />}
+        {(revealed || reduced) && <InvoiceStory step={step} progress={machineProgress} reduced={reduced} />}
       </section>
       <div aria-hidden="true" className="execution-fabric execution-fabric--left" />
       <div aria-hidden="true" className="execution-fabric execution-fabric--right" />
