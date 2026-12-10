@@ -110,69 +110,156 @@ function machineModel(webgl: THREE.WebGLRenderer | null) {
   box(machine, 13.25, 0.12, 4.52, 0x294356, 0, -0.8, 0);
 
   const railY = 0.65;
-  for (const x of [-3.78, 3.78]) {
-    for (const z of [-0.49, 0.49]) {
-      box(machine, 5.93, 0.13, 0.15, gold, x, railY, z);
-      box(machine, 5.93, 0.055, 0.18, paleGold, x, railY + 0.08, z);
+  const rollerRadius = 0.155;
+  const beltTop = railY + rollerRadius + 0.022;
+  const beltWidth = 0.88;
+  const beltWrap = rollerRadius + 0.023;
+  const beltPitchRadius = rollerRadius + 0.008;
+  const beltRuns: {
+    start: number;
+    length: number;
+    y: number;
+    rollers: THREE.Group[];
+    treads: THREE.Mesh[];
+  }[] = [];
+
+  function shaft(parent: THREE.Object3D, radius: number, span: number, color: number, x: number, y: number, z: number) {
+    const mesh = part(parent, new THREE.CylinderGeometry(radius, radius, span, 16), color, x, y, z);
+    mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  }
+
+  function conveyor(parent: THREE.Object3D, start: number, end: number, y: number, section: number) {
+    const center = (start + end) / 2;
+    const length = end - start;
+    const wrap = beltWrap;
+    const rollers: THREE.Group[] = [];
+    const treads = Array.from({ length: Math.ceil(length * 2) + 2 }, () =>
+      box(parent, 0.037, 0.012, 0.85, 0x41586b, 0, 0, 0)
+    );
+    beltRuns[section] = { start, length, y, rollers, treads };
+    const inner = rollerRadius - 0.006;
+    const loop = new THREE.Shape();
+    loop.moveTo(start, y - wrap);
+    loop.lineTo(end, y - wrap);
+    loop.absarc(end, y, wrap, -Math.PI / 2, Math.PI / 2, false);
+    loop.lineTo(start, y + wrap);
+    loop.absarc(start, y, wrap, Math.PI / 2, 3 * Math.PI / 2, false);
+    const cutout = new THREE.Path();
+    cutout.moveTo(start, y - inner);
+    cutout.lineTo(end, y - inner);
+    cutout.absarc(end, y, inner, -Math.PI / 2, Math.PI / 2, false);
+    cutout.lineTo(start, y + inner);
+    cutout.absarc(start, y, inner, Math.PI / 2, 3 * Math.PI / 2, false);
+    loop.holes.push(cutout);
+    part(parent, new THREE.ExtrudeGeometry(loop, { depth: beltWidth, bevelEnabled: false, curveSegments: 7 }), 0x132333, 0, 0, -beltWidth / 2);
+
+    for (const side of [-1, 1]) {
+      const z = side * 0.64;
+      box(parent, length + 0.22, 0.22, 0.16, gold, center, y - 0.12, z);
+      box(parent, length + 0.22, 0.032, 0.17, paleGold, center, y + 0.003, z);
+      for (const x of [start, end]) shaft(parent, 0.095, 0.045, paleGold, x, y, side * 0.74);
     }
-    for (let offset = -2.65; offset <= 2.7; offset += 0.67) {
-      const roller = part(machine, new THREE.CylinderGeometry(0.077, 0.077, 1.01, 8), navy, x + offset, railY - 0.05, 0);
-      roller.rotation.x = Math.PI / 2;
+    for (const x of [start, end]) {
+      const axle = new THREE.Group();
+      axle.position.set(x, y, 0);
+      parent.add(axle);
+      shaft(axle, rollerRadius, 0.94, navy, 0, 0, 0);
+      shaft(axle, 0.051, 1.69, gold, 0, 0, 0);
+      shaft(axle, 0.23, 0.10, gold, 0, 0, 0.82);
+      for (let spoke = 0; spoke < 4; spoke++) {
+        const angle = spoke * Math.PI / 2;
+        box(axle, 0.075, 0.075, 0.035, navy, Math.cos(angle) * 0.13, Math.sin(angle) * 0.13, 0.88);
+      }
+      rollers.push(axle);
     }
-    for (const stand of [-2, 1.8]) {
-      box(machine, 0.25, 1.36, 0.86, navy, x + stand, -0.035, 0);
+    const driveX = section === 2 ? end : start;
+    box(parent, 0.42, 0.38, 0.18, navy, driveX, y, -0.845);
+    shaft(parent, 0.155, 0.32, gold, driveX, y, -1.04);
+    for (const z of [-0.95, -1.03, -1.11, -1.18]) {
+      shaft(parent, 0.166, 0.024, navy, driveX, y, z);
+    }
+    for (const offset of [0.24, 0.72]) {
+      shaft(parent, 0.079, 0.89, navy, start + length * offset, y + rollerRadius - 0.08, 0);
     }
   }
 
-  const hubs = [-4.58, 4.58].map((x, i) => {
-    const group = new THREE.Group();
-    group.position.set(x, 1.45, 0);
-    machine.add(group);
-    for (const depth of [-0.65, 0.65]) {
-      const hoop = ring(group, 1.26, 0.11, gold, 0, 0, depth);
-      hoop.rotation.y = Math.PI / 2;
-      const trim = ring(group, 1.26, 0.028, paleGold, 0, 0, depth + 0.095);
-      trim.rotation.y = Math.PI / 2;
-    }
-    const rotor = new THREE.Group();
-    group.add(rotor);
-    const rim = ring(rotor, 1.05, 0.045, i ? paleGold : 0xa7c6dd, 0, 0, 0);
-    rim.rotation.y = Math.PI / 2;
-    for (let index = 0; index < 8; index++) {
-      const angle = index * Math.PI / 4;
-      const bolt = box(rotor, 0.27, 0.14, 0.14, paleGold, 0, Math.cos(angle) * 1.05, Math.sin(angle) * 1.05);
-      bolt.rotation.x = angle;
-    }
-    box(group, 0.85, 0.42, 1.72, navy, 0, -1.92, 0);
-    return rotor;
-  });
+  conveyor(machine, -6.05, -1.08, railY, 0);
+  conveyor(machine, 1.08, 6.05, railY, 2);
+  for (const x of [-5.5, -1.65, 1.65, 5.5]) {
+    box(machine, 0.26, 1.28, 1.46, navy, x, -0.055, 0);
+    box(machine, 0.66, 0.09, 1.73, gold, x, -0.68, 0);
+  }
 
   const bridge = new THREE.Group();
   machine.add(bridge);
-  box(bridge, 1.58, 0.24, 1.26, gold, 0, -0.105, 0);
-  for (const z of [-0.49, 0.49]) box(bridge, 1.55, 0.12, 0.15, paleGold, 0, 0, z);
-  box(bridge, 0.9, 0.2, 0.52, navy, 0, -0.29, 0);
-  for (const x of [-0.57, 0.57]) for (const z of [-0.46, 0.46]) {
-    part(bridge, new THREE.CylinderGeometry(0.085, 0.085, 0.038, 8), paleGold, x, 0.074, z);
+  conveyor(bridge, -0.7, 0.7, 0, 1);
+  box(bridge, 1.63, 0.23, 1.49, navy, 0, -0.26, 0);
+
+  const guides = new THREE.Group();
+  machine.add(guides);
+  const travelHeight = 1.65;
+  for (const z of [-0.94, 0.94]) {
+    part(guides, new THREE.CylinderGeometry(0.068, 0.068, 3.72, 12), paleGold, 0, 1.14, z);
+    box(guides, 0.58, 0.14, 0.42, navy, 0, -0.68, z);
+    box(bridge, 0.25, 0.17, 0.34, gold, 0, -0.13, z);
   }
-  for (const x of [-0.73, 0.73]) {
-    box(machine, 0.035, 0.075, 1.1, red, x, railY, 0);
+  box(guides, 0.85, 0.16, 2.24, navy, 0.12, 2.92, 0);
+  part(guides, new THREE.CylinderGeometry(0.18, 0.18, 0.29, 18), gold, 0.3, 3.145, -0.94);
+  const leadScrew = new THREE.Group();
+  leadScrew.position.set(0.3, 1.135, -0.94);
+  guides.add(leadScrew);
+  part(leadScrew, new THREE.CylinderGeometry(0.068, 0.068, 3.65, 12), navy, 0, 0, 0);
+  const pitch = 0.19;
+  const helix = new THREE.CatmullRomCurve3(Array.from({ length: 109 }, (_, index) => {
+    const y = -1.7 + index / 108 * 3.43;
+    const angle = y / pitch * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(angle) * 0.081, y, Math.sin(angle) * 0.081);
+  }));
+  part(leadScrew, new THREE.TubeGeometry(helix, webgl ? 160 : 94, 0.013, 4), gold, 0, 0, 0);
+  box(bridge, 0.3, 0.25, 0.3, navy, 0.3, -0.11, -0.94);
+
+  const stampX = 4.0;
+  const camHeight = 1.86;
+  const camRadius = 0.248;
+  const camOffset = 0.11;
+  const stampDepth = 0.065;
+  const invoiceY = beltTop + 0.028;
+  const followerLength = camHeight - camOffset - camRadius - (invoiceY + 0.0275 + stampDepth);
+  for (const z of [-0.93, 0.93]) {
+    box(machine, 0.19, 2.73, 0.19, navy, stampX, 0.69, z);
   }
+  box(machine, 0.74, 0.18, 2.14, gold, stampX, 2.01, 0);
+  shaft(machine, 0.061, 1.76, navy, stampX, camHeight, 0);
+  for (const z of [-0.75, 0.75]) shaft(machine, 0.13, 0.18, navy, stampX, camHeight, z);
+  shaft(machine, 0.18, 0.35, gold, stampX, camHeight, -1.1);
+  box(machine, 0.4, 0.13, 2.01, navy, stampX, 1.35, 0);
+  const cam = new THREE.Group();
+  cam.position.set(stampX, camHeight, 0.16);
+  machine.add(cam);
+  shaft(cam, camRadius, 0.24, gold, 0, camOffset, 0);
+  shaft(cam, 0.072, 0.3, paleGold, 0, 0, 0);
+  const stamp = new THREE.Group();
+  machine.add(stamp);
+  part(stamp, new THREE.CylinderGeometry(0.045, 0.052, followerLength, 12), paleGold, stampX, followerLength / 2, 0.16);
+  box(stamp, 0.43, stampDepth * 2, 0.5, navy, stampX, 0, 0.16);
+  const springCurve = new THREE.CatmullRomCurve3(Array.from({ length: 57 }, (_, index) => {
+    const t = index / 56;
+    const angle = t * Math.PI * 10;
+    return new THREE.Vector3(Math.cos(angle) * 0.084, t, Math.sin(angle) * 0.084);
+  }));
+  const returnSpring = part(machine, new THREE.TubeGeometry(springCurve, 56, 0.013, 4), paleGold, stampX, 1.415, 0.16);
 
   const invoice = new THREE.Group();
   machine.add(invoice);
-  box(invoice, 1.22, 0.09, 0.85, 0xffedc6, 0, 0, 0);
-  box(invoice, 0.89, 0.018, 0.10, gold, -0.04, 0.053, -0.28);
-  for (const z of [-0.11, 0.02, 0.15]) box(invoice, 0.81, 0.02, 0.026, navy, -0.065, 0.053, z);
-  box(invoice, 0.25, 0.025, 0.14, red, 0.27, 0.06, 0.28);
-
-  const tokens = Array.from({ length: 7 }, (_, index) => {
-    const token = part(machine, new THREE.CylinderGeometry(0.31, 0.31, 0.13, 18), index % 2 ? gold : paleGold, 0, 0, 0);
-    return token;
-  });
+  box(invoice, 0.94, 0.055, 0.7, 0xffedc6, 0, 0, 0);
+  box(invoice, 0.68, 0.001, 0.07, gold, -0.035, 0.028, -0.24);
+  for (const z of [-0.105, 0.04, 0.14]) box(invoice, 0.64, 0.001, 0.024, navy, -0.045, 0.028, z);
+  const paidMark = box(invoice, 0.35, 0.002, 0.21, 0x3a8567, 0, 0.0285, 0.16);
+  paidMark.rotation.y = -0.19;
   const signal = ring(machine, 0.52, 0.026, red, 0, -0.69, 0);
   signal.rotation.x = -Math.PI / 2;
-  return { scene, bridge, hubs, invoice, tokens, signal, materials, railY, brush, environment };
+  return { scene, bridge, beltRuns, beltWrap, beltPitchRadius, leadScrew, travelHeight, pitch, stamp, cam, camHeight, camOffset, camRadius, followerLength, returnSpring, invoice, invoiceY, paidMark, signal, materials, railY, brush, environment };
 }
 
 export default function CashFlowMachine({ progress, step, reduced }: {
@@ -232,30 +319,57 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       if (Math.abs(p - sampled) < 0.00008 || time - previousTime < 33) return;
       sampled = p;
       previousTime = time;
-      const repair = smooth(0.34, 0.57, p);
-      const journey = smooth(0.58, 0.86, p);
-      const paid = smooth(0.84, 0.95, p);
-      const start = smooth(0, 0.17, p);
-      const seat = smooth(0.51, 0.57, p);
-      const impact = reduced ? 0 : Math.sin(seat * Math.PI * 2) * (1 - seat) * 0.13;
-      model.bridge.position.y = model.railY + (1 - repair) * 3.7 + impact;
-      model.bridge.rotation.z = (1 - smooth(0.36, 0.54, p)) * -0.7 + impact * 0.12;
-      model.bridge.visible = p > 0.31;
-      model.hubs[0].rotation.x = -start * 1.8 - journey * 1.5;
-      model.hubs[1].rotation.x = -paid * 4;
-      model.invoice.position.set(-5.45 + start * 3.9 + journey * 7.0, model.railY + 0.17, 0);
-      const wobble = reduced ? 0 : Math.sin(start * Math.PI * 5) * (1 - start) * 0.065;
-      model.invoice.rotation.set(wobble, -0.18 + journey * 0.3, impact * 0.2);
-      model.invoice.scale.setScalar(1 - paid * 0.96);
-      model.signal.visible = repair < 0.98;
-      model.signal.scale.setScalar(1 + (reduced ? 0 : Math.sin(p * 88) * 0.23));
-      model.tokens.forEach((token, index) => {
-        const gain = clamp(paid * 1.8 - index * 0.11);
-        token.visible = gain > 0.02;
-        const arc = 3.1 * gain * (1 - gain);
-        token.position.set(4.92 + gain * (0.42 + index * 0.028), 0.72 + index * 0.13 + arc, 0.05 + gain * 0.73);
-        token.rotation.z = (1 - gain) * (Math.PI * 2 + index * 0.15);
+      const repair = smooth(0.35, 0.59, p);
+      const feed = smooth(0.03, 0.24, p) * 3.82;
+      const transfer = smooth(0.60, 0.84, p) * 5.48;
+      const stampCycle = smooth(0.845, 0.93, p) * Math.PI * 2;
+      const release = smooth(0.94, 1, p) * 1.38;
+      const paid = smooth(0.885, 0.93, p);
+
+      model.bridge.position.y = model.railY + (1 - repair) * model.travelHeight;
+      model.leadScrew.rotation.y = -repair * model.travelHeight / model.pitch * Math.PI * 2;
+
+      const rollerTravel = [
+        feed + Math.min(transfer, 1.14),
+        clamp((transfer - 0.38) / 2.54) * 2.54,
+        Math.max(0, transfer - 1.92) + release,
+      ];
+      // One distance drives both the belt and its rollers. The tread follows
+      // the same loop as the belt, including both return arcs.
+      model.beltRuns.forEach(({ start, length, y, rollers, treads }, i) => {
+        const distance = rollerTravel[i];
+        const arc = Math.PI * model.beltPitchRadius;
+        const perimeter = 2 * (length + arc);
+        rollers.forEach((roller) => { roller.rotation.z = -distance / model.beltPitchRadius; });
+        treads.forEach((tread, index) => {
+          const position = (index * perimeter / treads.length + distance) % perimeter;
+          if (position < length) {
+            tread.position.set(start + position, y + model.beltWrap, 0);
+            tread.rotation.z = 0;
+          } else if (position >= length + arc && position < 2 * length + arc) {
+            tread.position.set(start + 2 * length + arc - position, y - model.beltWrap, 0);
+            tread.rotation.z = Math.PI;
+          } else {
+            const right = position < length + arc;
+            const angle = right
+              ? Math.PI / 2 - (position - length) / model.beltPitchRadius
+              : -Math.PI / 2 - (position - 2 * length - arc) / model.beltPitchRadius;
+            tread.position.set(start + (right ? length : 0) + Math.cos(angle) * model.beltWrap, y + Math.sin(angle) * model.beltWrap, 0);
+            tread.rotation.z = angle - Math.PI / 2;
+          }
+        });
       });
+      const invoiceX = -5.3 + feed + transfer + release;
+      model.invoice.position.set(invoiceX, model.invoiceY, 0);
+      model.paidMark.visible = stampCycle >= Math.PI;
+      model.cam.rotation.z = stampCycle;
+      const horizontalOffset = Math.sin(stampCycle) * model.camOffset;
+      const underside = model.camHeight + Math.cos(stampCycle) * model.camOffset
+        - Math.sqrt(model.camRadius ** 2 - horizontalOffset ** 2);
+      model.stamp.position.y = underside - model.followerLength;
+      model.returnSpring.scale.y = underside - 0.055 - model.returnSpring.position.y;
+      model.signal.visible = repair < 0.99;
+      model.signal.scale.setScalar(1 + (reduced ? 0 : Math.sin(p * 88) * 0.15));
 
       const tight = smooth(0.10, 0.37, p) * (1 - smooth(0.51, 0.81, p));
       const wide = camera.aspect < 1.12 ? 22 : 13.6;
@@ -271,7 +385,11 @@ export default function CashFlowMachine({ progress, step, reduced }: {
         label.style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px,${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
         label.style.opacity = String(opacity);
       }
-      placeLabel(invoiceTag.current, model.invoice.position.x, model.invoice.position.y + 0.66, 0, 1 - paid);
+      const invoiceLabel = model.paidMark.visible ? "INV-1042 · Paid" : "INV-1042";
+      if (invoiceTag.current && invoiceTag.current.textContent !== invoiceLabel) {
+        invoiceTag.current.textContent = invoiceLabel;
+      }
+      placeLabel(invoiceTag.current, model.invoice.position.x, model.invoice.position.y + 0.48, 0.8, 1);
       placeLabel(salesTag.current, -4.6, -0.48, 1.7, 1 - tight * 0.78);
       placeLabel(cashTag.current, 4.6, -0.48, 1.7, 1 - tight * 0.78);
       placeLabel(bridgeTag.current, 0, model.bridge.position.y + 0.52, -0.7, smooth(0.35, 0.46, p) * (1 - smooth(0.62, 0.76, p)));
