@@ -379,7 +379,7 @@ export default function CashFlowMachine({ progress, step, reduced }: {
       model.signal.scale.setScalar(1 + (reduced ? 0 : Math.sin(p * 88) * 0.15));
 
       const tight = smooth(0.10, 0.37, p) * (1 - smooth(0.51, 0.81, p));
-      const distance = Math.max(18.2 - tight * 1.2, 23 / camera.aspect);
+      const distance = Math.max(19 - tight * 1.2, 25 / camera.aspect);
       camera.position.set(2.6 - tight * 0.8 + paid * 0.9, 6.2 + tight * 1.75, distance);
       look.set(0.18 + paid * 0.26, 0.15 + tight * 0.22, 0);
       camera.lookAt(look);
