@@ -34,6 +34,7 @@ import AnimatedBackground from "./components/AnimatedBackground";
 import Header from "./components/Header";
 import Logo from "./components/Logo";
 import HomeHeroSection from "./components/HomeHeroSection";
+import ExecutionJourney, { RouteToMarketPage } from "./components/ExecutionJourney";
 import Preloader from "./components/Preloader";
 import ScrollAnimatedSection from "./components/ScrollAnimatedSection";
 import ServicesSection from "./components/ServicesSection";
@@ -175,7 +176,7 @@ export default function App() {
   const location = useLocation();
 
   // Navigation & Tab state
-  const [activeTab, setActiveTab] = useState<"home" | "services" | "careers" | "booking" | "blog" | "post" | "approach">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "services" | "careers" | "booking" | "blog" | "post" | "approach" | "route-to-market">("home");
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [introCompleted, setIntroCompleted] = useState(false);
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null);
@@ -188,6 +189,8 @@ export default function App() {
       setActiveTab("approach");
     } else if (path === "/our-services") {
       setActiveTab("services");
+    } else if (path === "/our-services/route-to-market") {
+      setActiveTab("route-to-market");
     } else if (path === "/meet-our-experts") {
       setActiveTab("home");
       setTimeout(() => {
@@ -683,13 +686,18 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
             >
               
               {/* SECTION 1: HERO STATEMENT */}
-              <HomeHeroSection 
-                onExploreServices={() => scrollToSection("services-section")}
-                onSecureConsultation={() => scrollToSection("contact-section")}
-                onReadInsights={() => { navigate("/blog"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                onSeeApproach={() => { navigate("/our-approach"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                onOpenAiAgent={() => setAiAgentOpen(true)}
-              />
+              <ExecutionJourney onExplore={() => {
+                navigate("/our-services/route-to-market");
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}>
+                <HomeHeroSection
+                  onExploreServices={() => scrollToSection("services-section")}
+                  onSecureConsultation={() => scrollToSection("contact-section")}
+                  onReadInsights={() => { navigate("/blog"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  onSeeApproach={() => { navigate("/our-approach"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  onOpenAiAgent={() => setAiAgentOpen(true)}
+                />
+              </ExecutionJourney>
 
               {/* SECTION 2: ABOUT EAW ADVISORY */}
               <ScrollAnimatedSection id="about-section" className="max-w-5xl mx-auto px-6 scroll-mt-36 sm:scroll-mt-48 md:scroll-mt-56 lg:scroll-mt-64">
@@ -1241,7 +1249,22 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
                 </p>
               </div>
 
+              <div className="max-w-5xl mx-auto px-6">
+                <button type="button" className="execution-link" onClick={() => {
+                  navigate("/our-services/route-to-market");
+                  window.scrollTo({ top: 0, behavior: "instant" });
+                }}>Explore the Route-to-Market service <ArrowRight size={16} /></button>
+              </div>
               <ServicesSection />
+            </motion.div>
+          )}
+
+          {activeTab === "route-to-market" && (
+            <motion.div key="route-to-market" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <RouteToMarketPage onConsult={() => {
+                navigate("/contact-us");
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }} />
             </motion.div>
           )}
 
