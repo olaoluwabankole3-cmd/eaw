@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { 
   Menu, 
   X, 
@@ -1494,11 +1494,11 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-3 text-sm self-start sm:col-span-2">
             <button type="button" className="text-left hover:text-white" onClick={() => scrollToSection("about-section")}>About EAW</button>
-            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/our-approach")}>Our approach</button>
-            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/our-services")}>Services</button>
-            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/meet-our-experts")}>Meet our experts</button>
-            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/blog")}>Insights</button>
-            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/careers")}>Careers</button>
+            <Link className="text-left hover:text-white" to="/our-approach">Our approach</Link>
+            <Link className="text-left hover:text-white" to="/our-services">Services</Link>
+            <Link className="text-left hover:text-white" to="/meet-our-experts">Meet our experts</Link>
+            <Link className="text-left hover:text-white" to="/blog">Insights</Link>
+            <Link className="text-left hover:text-white" to="/careers">Careers</Link>
             <a className="hover:text-white" href="https://www.linkedin.com/company/ed-alfie-winmax-advisory/" target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={13} className="inline" /></a>
           </nav>
         </div>

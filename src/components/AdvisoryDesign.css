@@ -285,3 +285,7 @@
 @media (max-width: 650px) {
   .advisory-services #services-section .advisory-service-grid { grid-template-columns: 1fr; }
 }
+
+/* Keep the chat launcher available without placing its prompt over case results or forms. */
+.eaw-redesign:not([data-view="home"]) #ai-agent-notification-tooltip,
+.eaw-redesign:has(.execution-stage[data-revealed="true"]) #ai-agent-notification-tooltip { display: none; }
