@@ -16,6 +16,8 @@ import {
   Check
 } from "lucide-react";
 
+import { AdvisoryInstrument, AdvisoryMasthead } from "./AdvisoryDesign";
+
 interface Stage {
   number: number;
   title: string;
@@ -172,53 +174,26 @@ export default function ApproachSection({ onBackToOverview, onBookConsultation }
   const activeStage = STAGES.find(s => s.number === selectedStage) || STAGES[0];
 
   return (
-    <section className="relative w-full text-zinc-100 py-12 sm:py-20 lg:py-24 bg-[#030712] select-none">
-      {/* Decorative Blur Vectors */}
-      <div className="absolute top-1/4 left-1/10 w-80 h-80 rounded-full bg-[#C58B07]/3 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/10 w-96 h-96 rounded-full bg-[#C58B07]/5 blur-[150px] pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
-        
-        {/* Editorial Sub-Header & Breadcrumb */}
-        <div className="flex flex-wrap items-center gap-2 mb-6 font-mono text-[10px] tracking-[0.2em] uppercase font-bold text-zinc-500">
-          <button 
-            onClick={onBackToOverview}
-            className="text-zinc-400 hover:text-[#C58B07] transition-all cursor-pointer outline-none focus:outline-none"
-          >
-            Overview
-          </button>
-          <span>/</span>
-          <span className="text-[#C58B07]">Our Methodology</span>
-        </div>
-
-        {/* Big Editorial Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 pb-12 border-b border-zinc-900 mb-12 items-end">
-          <div className="lg:col-span-6 space-y-4">
-            <span className="text-[10px] font-mono tracking-[0.25em] text-[#C58B07] uppercase font-bold block">
-              METHODOLOGY FLOWCASE
-            </span>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl font-black text-white tracking-tight leading-[1.05] font-serif">
-              The 6-Stage Execution Architecture
-            </h1>
-          </div>
-          <div className="lg:col-span-6 lg:border-l lg:border-zinc-800 lg:pl-8">
-            <p className="text-zinc-450 text-xs sm:text-sm leading-relaxed max-w-xl">
-              EAW Advisory deploys structured, execution-driven consulting methodologies tailored to each client’s business realities and transformation objectives. While frameworks are customized by engagement, our typical transformation methodology follows a rigorous, battle-tested execution loop.
-            </p>
-          </div>
-        </div>
-
+    <section className="advisory-method relative w-full text-zinc-100 py-10 sm:py-16">
+      <div className="max-w-[82rem] mx-auto px-5 sm:px-8">
+        <AdvisoryMasthead eyebrow="Our approach" title="Six stages from diagnosis to results."
+          description="EAW adapts this process to the business, from understanding what is holding it back to putting changes into practice and measuring their effect.">
+          <AdvisoryInstrument kind="method" selected={selectedStage - 1} onSelect={(index) => setSelectedStage(index + 1)}
+            items={STAGES.map(({ title, objective }) => [title, objective] as const)} />
+        </AdvisoryMasthead>
         {/* STAGE NUMERICAL SELECTOR TIMELINE (Large buttons for touch targets >= 44px) */}
         <div className="mb-12">
           {/* Mobile Carousel / Scroll-bar */}
-          <div className="flex gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-3 lg:pb-0 lg:grid lg:grid-cols-6 lg:gap-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {STAGES.map((s) => {
               const isActive = selectedStage === s.number;
               return (
                 <button
                   key={s.number}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => setSelectedStage(s.number)}
-                  className={`flex flex-col items-start gap-2 p-4 rounded-xl border transition-all duration-300 pointer-events-auto cursor-pointer flex-shrink-0 w-64 lg:w-auto h-[105px] focus:outline-none select-none ${
+                  className={`flex flex-col items-start gap-2 p-4 rounded-xl border transition-all duration-300 pointer-events-auto cursor-pointer min-h-24 focus-visible:outline-amber-300 select-none ${
                     isActive
                       ? "bg-[#0B1F3A]/63 border-[#C58B07] shadow-lg shadow-[#C58B07]/5"
                       : "bg-zinc-950/40 border-white/5 hover:border-white/10 hover:bg-zinc-900/40"

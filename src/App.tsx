@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { 
   Menu, 
@@ -42,6 +42,7 @@ import CareersSection from "./components/CareersSection";
 import BookingSection from "./components/BookingSection";
 import ApproachSection from "./components/ApproachSection";
 import AIAgentChat from "./components/AIAgentChat";
+import { AdvisoryInstrument, AdvisoryMasthead, AdvisoryOverview, AdvisoryReadingProgress, readings } from "./components/AdvisoryDesign";
 
 // Types
 interface BlogPost {
@@ -175,46 +176,22 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Navigation & Tab state
-  const [activeTab, setActiveTab] = useState<"home" | "services" | "careers" | "booking" | "blog" | "post" | "approach" | "route-to-market">("home");
-  const [activePostId, setActivePostId] = useState<string | null>(null);
+  const path = location.pathname.replace(/\/$/, "") || "/";
+  const routes = {
+    "/": "home", "/our-approach": "approach", "/our-services": "services",
+    "/our-services/route-to-market": "route-to-market", "/meet-our-experts": "experts",
+    "/contact-us": "booking", "/booking": "booking", "/careers": "careers",
+    "/blog": "blog", "/insights": "blog",
+  } as const;
+  const activePostId = /^\/(?:blog|insights)\/([^/]+)$/.exec(path)?.[1];
+  const activeTab = activePostId ? "post" : routes[path as keyof typeof routes] ?? "home";
   const [introCompleted, setIntroCompleted] = useState(false);
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null);
 
   useEffect(() => {
-    const path = location.pathname;
-    if (path === "/") {
-      setActiveTab("home");
-    } else if (path === "/our-approach") {
-      setActiveTab("approach");
-    } else if (path === "/our-services") {
-      setActiveTab("services");
-    } else if (path === "/our-services/route-to-market") {
-      setActiveTab("route-to-market");
-    } else if (path === "/meet-our-experts") {
-      setActiveTab("home");
-      setTimeout(() => {
-        const element = document.getElementById("leadership-section");
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }, 300);
-    } else if (path === "/contact-us" || path === "/booking") {
-      setActiveTab("booking");
-    } else if (path === "/careers") {
-      setActiveTab("careers");
-    } else if (path === "/blog" || path === "/insights") {
-      setActiveTab("blog");
-    } else if (path.startsWith("/blog/") || path.startsWith("/insights/")) {
-      const parts = path.split("/");
-      const postId = parts[parts.length - 1];
-      if (postId) {
-        setActivePostId(postId);
-        setActiveTab("post");
-      }
-    }
-  }, [location.pathname]);
-  
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [path]);
+
   // Mobile Hamburger menu state
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -645,25 +622,400 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
     return blogPosts.find((p) => p.id === activePostId) || blogPosts[0];
   }, [activePostId]);
 
+  function openPage(path: string) {
+    setMenuOpen(false);
+    navigate(path);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  const leadership = (
+    <ScrollAnimatedSection id="leadership-section" className="advisory-leadership max-w-[82rem] mx-auto px-6 scroll-mt-36 sm:scroll-mt-48 md:scroll-mt-56 lg:scroll-mt-64">
+
+      <AdvisoryMasthead eyebrow="Our people" title="Meet the team behind the work."
+        description="Commercial, finance and technology specialists who work alongside the teams responsible for getting results."
+        heading={activeTab === "experts" ? "h1" : "h2"}>
+        <AdvisoryInstrument kind="people" items={readings.people} />
+      </AdvisoryMasthead>
+
+      {/* A Glance Level Highlight Counters / Cards */}
+      <div className="mb-16">
+        <span className="text-[10px] font-mono tracking-[0.2em] text-zinc-500 uppercase font-bold block mb-6">
+          OUR EXPERTISE AT A GLANCE
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left" id="operational-metrics-grid">
+
+          {/* Stat 1: Business Transformation */}
+          <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
+            <div>
+              <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">+45%</span>
+              <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Business Transformation</h3>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Average client revenue acceleration achieved through integrated commercial engines.</p>
+          </div>
+
+          {/* Stat 2: Operations Excellence */}
+          <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
+            <div>
+              <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">120+</span>
+              <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Operations Excellence</h3>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Trade routes fully geocoded, audited, and optimized to eliminate local leakages.</p>
+          </div>
+
+          {/* Stat 3: AI & Digital Innovation */}
+          <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
+            <div>
+              <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">15M+</span>
+              <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">AI & Digital Innovation</h3>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Daily transaction ledger balances automated, converting COD cash with total control.</p>
+          </div>
+
+          {/* Stat 4: Organizational Development */}
+          <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
+            <div>
+              <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">3K+</span>
+              <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Organizational Development</h3>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug font-normal">Frontline agents and local distributors fully upskilled and performance-coached.</p>
+          </div>
+
+          {/* Stat 5: Strategic Advisory */}
+          <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px] sm:col-span-2 lg:col-span-4 xl:col-span-4">
+            <div>
+              <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">$120M+</span>
+              <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Strategic Advisory</h3>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">In institutional growth capital readiness unlocked for mid-market founders.</p>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Experts Grid */}
+      <div className="advisory-expert-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+        {EXPERTS_DATA.map((expert) => (
+          <div
+            key={expert.id}
+            onClick={() => setSelectedExpert(expert)}
+            className="group relative rounded-xl overflow-hidden bg-[#091523]/65 border border-zinc-800/80 backdrop-blur-md p-5 flex flex-col justify-between hover:scale-[1.02] hover:border-[#B08D57]/40 hover:shadow-2xl hover:shadow-[#B08D57]/5 transition-all duration-500 cursor-pointer"
+          >
+            {/* Gold hover light rays */}
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#B08D57]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+            <div>
+              {/* Elegant avatar inside card */}
+              <div className="relative w-full aspect-square rounded-lg overflow-hidden mb-5 bg-zinc-950">
+                <img
+                  src={expert.avatar}
+                  alt={expert.name}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (expert.avatarFallback && target.src !== expert.avatarFallback) {
+                      target.src = expert.avatarFallback;
+                    } else {
+                      target.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600";
+                    }
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-40 group-hover:opacity-20 transition-opacity duration-500" />
+
+                {/* Gold premium indicator */}
+                <div className="absolute top-3 right-3 bg-zinc-950/95 backdrop-blur-md border border-[#B08D57]/40 text-[#B08D57] font-mono text-[9px] px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">
+                  {expert.experience}
+                </div>
+              </div>
+
+              {/* Title block */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <h3 className="text-base font-bold text-white font-serif tracking-tight group-hover:text-[#B08D57]/90 transition-colors line-clamp-1">
+                    {expert.name}
+                  </h3>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {expert.linkedin && (
+                      <a
+                        href={expert.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-zinc-500 hover:text-[#B08D57] transition-colors p-1 rounded hover:bg-zinc-800/30 flex items-center justify-center"
+                        title="View LinkedIn Profile"
+                      >
+                        <Linkedin size={15} />
+                      </a>
+                    )}
+                    <span className="text-zinc-500 group-hover:text-[#B08D57]/95 transition-colors">
+                      <ArrowUpRight size={15} className="transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10px] font-mono uppercase tracking-widest text-[#B08D57] font-semibold line-clamp-2 min-h-[30px]">
+                  {expert.title}
+                </p>
+              </div>
+            </div>
+
+            {/* Hover specializations list */}
+            <div className="mt-5 pt-4 border-t border-zinc-900/40 group-hover:border-[#B08D57]/20 transition-all">
+              <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-1.5 font-semibold">Core Specializations</span>
+              <div className="flex flex-wrap gap-1">
+                {expert.specializations.slice(0, 3).map((spec, i) => (
+                  <span key={i} className="text-[8px] text-[#B08D57] bg-[#B08D57]/5 border border-[#B08D57]/15 px-1.5 py-0.5 rounded">
+                    {spec}
+                  </span>
+                ))}
+                {expert.specializations.length > 3 && (
+                  <span className="text-[8px] text-zinc-400 px-1 py-0.5">
+                    +{expert.specializations.length - 3} more
+                  </span>
+                )}
+              </div>
+              <div className="mt-3.5 text-[9px] text-zinc-500 group-hover:text-zinc-200 flex items-center gap-1 font-sans font-medium transition-colors">
+                <span>View Credentials</span>
+                <span className="text-[#B08D57]">→</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* PREMIUM GLASSMORPHIC MODAL WINDOW WITH ENTRANCE ANIMATIONS */}
+      <AnimatePresence>
+        {selectedExpert && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto"
+          >
+            {/* Backdrop click closer */}
+            <div className="absolute inset-0 cursor-default" onClick={() => setSelectedExpert(null)} />
+
+            {/* Modal Content Box */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
+              className="relative w-full max-w-3xl bg-[#091523]/95 border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl z-10 text-left flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh] overflow-y-auto md:overflow-visible"
+            >
+              {/* Premium golden header micro line */}
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#B08D57] to-transparent" />
+
+              {/* Profile Photo sidebar */}
+              <div className="w-full md:w-2/5 relative min-h-[220px] md:min-h-auto bg-zinc-950 flex-shrink-0">
+                <img
+                  src={selectedExpert.avatar}
+                  alt={selectedExpert.name}
+                  className="w-full h-full object-cover absolute inset-0"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (selectedExpert.avatarFallback && target.src !== selectedExpert.avatarFallback) {
+                      target.src = selectedExpert.avatarFallback;
+                    } else {
+                      target.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600";
+                    }
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#091523] via-transparent to-transparent opacity-85 md:opacity-40" />
+
+                {/* Close button inside mobile version */}
+                <div className="absolute inset-x-0 bottom-0 p-5 z-10 bg-gradient-to-t from-[#091523] via-[#091523]/25 to-transparent md:hidden">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#B08D57] font-bold">
+                    {selectedExpert.experience}
+                  </span>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <h2 className="text-2xl font-bold font-serif text-white tracking-tight">{selectedExpert.name}</h2>
+                    {selectedExpert.linkedin && (
+                      <a
+                        href={selectedExpert.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-zinc-300 hover:text-[#B08D57] transition-colors p-1.5 bg-[#091523]/80 backdrop-blur-sm rounded border border-zinc-800"
+                      >
+                        <Linkedin size={15} />
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-400 font-sans mt-0.5">{selectedExpert.title}</p>
+                </div>
+
+                {/* Desktop Experience widget */}
+                <div className="hidden md:block absolute bottom-6 left-6 right-6 bg-[#091523]/95 backdrop-blur-md border border-zinc-850 p-4 rounded-xl shadow-lg">
+                  <span className="text-[9px] font-mono text-[#B08D57] uppercase tracking-wider block mb-1">TRACK RECORD</span>
+                  <div className="text-xl font-bold text-white font-serif">{selectedExpert.experience}</div>
+                  <div className="text-[10px] text-zinc-400 mt-1">Of active, field-governed market execution</div>
+                </div>
+              </div>
+
+              {/* Credentials Content Area */}
+              <div className="w-full md:w-3/5 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto max-h-[70vh] md:max-h-[85vh]">
+
+                {/* Top-Right Absolute Close */}
+                <button
+                  onClick={() => setSelectedExpert(null)}
+                  className="absolute top-4 right-4 z-20 p-2 text-zinc-400 hover:text-white hover:bg-zinc-900/50 rounded-full transition-colors border border-zinc-800/40 bg-zinc-950/70 backdrop-blur-sm"
+                  aria-label="Close modal"
+                >
+                  <X size={15} />
+                </button>
+
+                <div className="space-y-5">
+                  {/* Desktop Header */}
+                  <div className="hidden md:block space-y-1">
+                    <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#B08D57] font-bold">
+                      SENIOR CONSULTING CREDENTIALS
+                    </span>
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-3xl font-serif text-white tracking-tight font-extrabold">
+                        {selectedExpert.name}
+                      </h2>
+                      {selectedExpert.linkedin && (
+                        <a
+                          href={selectedExpert.linkedin}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-zinc-400 hover:text-[#B08D57] transition-colors p-1.5 bg-zinc-900/60 rounded border border-zinc-800 flex items-center justify-center hover:scale-105"
+                          title="View LinkedIn Profile"
+                        >
+                          <Linkedin size={16} />
+                        </a>
+                      )}
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      {selectedExpert.title}
+                    </p>
+                  </div>
+
+                  {/* Luxury tagline callout */}
+                  <div className="border-l-2 border-[#B08D57] pl-4 italic text-zinc-200 text-xs sm:text-sm my-3 font-serif bg-gradient-to-r from-[#B08D57]/5 to-transparent py-2.5 pr-2 rounded-r-lg">
+                    "{selectedExpert.tagline}"
+                  </div>
+
+                  {/* Biography */}
+                  <div className="space-y-4 text-xs sm:text-[13px] text-zinc-300 leading-relaxed font-sans">
+                    <p>{selectedExpert.biography}</p>
+
+                    {/* Two columns: Expertise details + Industries served */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800/50">
+                      <div>
+                        <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-2 flex items-center gap-1.5">
+                          <Award size={12} className="text-[#B08D57]" /> Expertise Areas
+                        </h4>
+                        <ul className="space-y-1.5 text-zinc-300">
+                          {selectedExpert.expertiseDetails.map((item, idx) => (
+                            <li key={idx} className="flex gap-1.5 items-start text-[11px]">
+                              <span className="text-[#B08D57] text-[10px] mt-0.5">•</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div>
+                        <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-2 flex items-center gap-1.5">
+                          <Briefcase size={12} className="text-[#B08D57]" /> Sectors Served
+                        </h4>
+                        <ul className="space-y-1.5 text-zinc-300">
+                          {selectedExpert.industriesServed.map((item, idx) => (
+                            <li key={idx} className="flex gap-1.5 items-start text-[11px]">
+                              <span className="text-emerald-500 text-[10px] mt-0.5">✓</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Leadership Summary Panel */}
+                    <div className="pt-4 border-t border-zinc-800/50">
+                      <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-1.5">
+                        Leadership & Track Record
+                      </h4>
+                      <p className="text-[11px] text-zinc-400">
+                        {selectedExpert.experienceSummary}
+                      </p>
+                    </div>
+
+                    {/* Philosophy summary */}
+                    <div className="pt-4 border-t border-zinc-800/50">
+                      <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-1">
+                        Professional Philosophy
+                      </h4>
+                      <p className="text-[11px] text-zinc-400 italic font-serif bg-zinc-950/20 p-2.5 rounded border border-zinc-900/60 leading-relaxed">
+                        "{selectedExpert.philosophy}"
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Close & Booking CTA */}
+                <div className="mt-8 pt-4 border-t border-zinc-850 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <span className="text-[10px] font-mono text-zinc-500">
+                    * Subject to scheduling board clearances.
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      onClick={() => setSelectedExpert(null)}
+                      className="px-4 py-2 text-xs font-mono tracking-wider font-semibold text-zinc-400 hover:text-white transition-colors"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={() => {
+                        // Determine appropriate challenge & route message
+                        let challengeLabel = "Route-to-Market Pipeline";
+                        if (selectedExpert.id === "edwin") challengeLabel = "Agile Board Cadencing";
+                        if (selectedExpert.id === "winmax") challengeLabel = "Financial Ledger Systems";
+                        if (selectedExpert.id === "amina") challengeLabel = "Digital Transformation Strategy";
+                        if (selectedExpert.id === "dapo") challengeLabel = "Finance & ERP Transformation";
+                        if (selectedExpert.id === "bankole") challengeLabel = "AI Automation & Intelligent Workflows";
+
+                        setContactChallenge(challengeLabel);
+                        setContactMessage(`Initial scheduling request to initiate brief advisory consultations with ${selectedExpert.name}, ${selectedExpert.title}. Looking to secure structured insights into: ${selectedExpert.specializations.join(", ")}.`);
+
+                        // Close modal
+                        setSelectedExpert(null);
+
+                        // Scroll seamlessly to form
+                        scrollToSection("contact-section");
+                      }}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#B08D57] hover:bg-[#967746] text-[#091523] font-bold text-xs uppercase tracking-wider rounded-lg transition-transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg font-mono"
+                    >
+                      Contact Consultant <ArrowUpRight size={13} />
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Closing quote */}
+      <div className="text-center max-w-3xl mx-auto pt-8 border-t border-zinc-900/60 transition-all">
+        <p className="text-[#B08D57] font-serif italic text-sm sm:text-base md:text-lg leading-relaxed font-normal">
+          "Every engagement is supported by experienced professionals committed to delivering practical solutions, measurable outcomes, and sustainable growth."
+        </p>
+      </div>
+
+    </ScrollAnimatedSection>
+
+  );
+
   return (
-    <div className="bg-[#030712] text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-[#B08D57]/30 selection:text-white relative">
+    <MotionConfig reducedMotion="user">
+    <div data-view={activeTab} className="eaw-redesign bg-[#030712] text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-[#B08D57]/30 selection:text-white relative">
       {!introCompleted && <Preloader onComplete={() => setIntroCompleted(true)} />}
-      <AnimatedBackground />
-      
+      {activeTab === "home" && <AnimatedBackground />}
+
       {/* 1. Header/Navbar */}
-      <Header 
-        activeTab={activeTab}
-        setActiveTab={(tab) => {
-          const pathToTab: Record<string, string> = {
-            home: "/",
-            approach: "/our-approach",
-            services: "/our-services",
-            careers: "/careers",
-            blog: "/blog",
-            booking: "/contact-us",
-          };
-          navigate(pathToTab[tab] || "/");
-        }}
+      <Header
         menuOpen={menuOpen}
         setMenuOpen={setMenuOpen}
         onBookCall={() => { navigate("/contact-us"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
@@ -673,7 +1025,7 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
       {/* 3. Main Content Wrapper */}
       <main className="flex-grow">
         <AnimatePresence mode="wait">
-          
+
           {/* VIEW: HOMEPAGE */}
           {activeTab === "home" && (
             <motion.div
@@ -682,9 +1034,9 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="space-y-12 sm:space-y-24 pb-12 sm:pb-24"
+              className="pb-12 sm:pb-20"
             >
-              
+
               {/* SECTION 1: HERO STATEMENT */}
               <ExecutionJourney onExplore={() => {
                 navigate("/our-approach");
@@ -699,530 +1051,18 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
                 />
               </ExecutionJourney>
 
-              {/* SECTION 2: ABOUT EAW ADVISORY */}
-              <ScrollAnimatedSection id="about-section" className="max-w-5xl mx-auto px-6 scroll-mt-36 sm:scroll-mt-48 md:scroll-mt-56 lg:scroll-mt-64">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-                  
-                  {/* Left Column Text */}
-                  <div className="lg:col-span-7 space-y-6">
-                    <div className="space-y-3">
-                      <span className="text-[10px] font-mono tracking-[0.25em] text-[#B08D57] uppercase font-bold block">
-                        ESTABLISHED INTEG-SYSTEM / 01
-                      </span>
-                      <h2 className="text-3xl min-[360px]:text-4xl sm:text-5xl font-bold text-white tracking-tight leading-[1.05] font-serif">
-                        Solving the Execution Deficit in Emerging Markets.
-                      </h2>
-                    </div>
+              <AdvisoryOverview
+                onApproach={() => openPage("/our-approach")}
+                onServices={() => openPage("/our-services")}
+                onContact={() => openPage("/contact-us")}
+              />
+              {leadership}
+            </motion.div>
+          )}
 
-                    <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans font-normal border-l-2 border-[#B08D57] pl-4">
-                      High-level strategy papers drafted in distant boardrooms frequently fail when touching the frontier markets of West Africa. The gap lies in execution: in the unmapped detours of delivery trucks, mismatched cash reconciliations, and slow reporting cadences that delay corrective decisions by several months.
-                    </p>
-
-                    <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans font-normal">
-                      EAW Advisory was built specifically to address this issue. We do not stop at dropping off thick slide decks. We embed hands-on operators inline with your management team to install physical distribution pipelines, structure resilient financial ledgers, and establish strict corporate governance.
-                    </p>
-
-                    {/* Left-Aligned Monospace Segmented List */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 pt-6 border-t border-zinc-900 mt-8">
-                      <div className="flex gap-3 items-start group">
-                        <span className="text-[#B08D57] font-mono text-[11px] mt-0.5 select-none transition-transform group-hover:translate-x-0.5">[ 01 ]</span>
-                        <span className="text-xs text-zinc-400 font-sans leading-normal">On-site operational partners embedded inline</span>
-                      </div>
-                      <div className="flex gap-3 items-start group">
-                        <span className="text-[#B08D57] font-mono text-[11px] mt-0.5 select-none transition-transform group-hover:translate-x-0.5">[ 02 ]</span>
-                        <span className="text-xs text-zinc-400 font-sans leading-normal">Strict quantitative results auditing</span>
-                      </div>
-                      <div className="flex gap-3 items-start group">
-                        <span className="text-[#B08D57] font-mono text-[11px] mt-0.5 select-none transition-transform group-hover:translate-x-0.5">[ 03 ]</span>
-                        <span className="text-xs text-zinc-400 font-sans leading-normal">Zero manual dual-handling leakages</span>
-                      </div>
-                      <div className="flex gap-3 items-start group">
-                        <span className="text-[#B08D57] font-mono text-[11px] mt-0.5 select-none transition-transform group-hover:translate-x-0.5">[ 04 ]</span>
-                        <span className="text-xs text-zinc-400 font-sans leading-normal">Real-time daily synchronized ledgers</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column visual layout - Bloomberg editorial style */}
-                  <div className="lg:col-span-5 p-8 border border-zinc-900 relative flex flex-col justify-between h-80 overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#B08D57]/3 rounded-full blur-2xl pointer-events-none"></div>
-                    
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center text-[9px] font-mono text-[#B08D57] tracking-widest font-bold">
-                        <span>PRACTICAL ADVISORY</span>
-                        <span>[ RATIO: 1:1 ]</span>
-                      </div>
-                      <h3 className="text-lg sm:text-xl font-bold text-white font-serif tracking-tight leading-snug group-hover:text-[#B08D57] transition-colors duration-300">
-                        "Your frontline operations determine your corporate valuation—not the other way around."
-                      </h3>
-                      <p className="text-[11px] text-zinc-500 leading-relaxed font-sans">
-                        By focusing entirely on supply loops, inventory reconciliation accuracy, and agile daily communication, we secure our clients' assets before launching expansion pipelines.
-                      </p>
-                    </div>
-
-                    <div className="border-t border-zinc-900 pt-4 flex justify-between items-center text-[10px] font-mono text-zinc-650">
-                      <span>EST. 2026 // LAGOS HUB</span>
-                      <span className="text-[#B08D57] font-bold">SYSTEM INTEGRITY</span>
-                    </div>
-                  </div>
-
-                </div>
-              </ScrollAnimatedSection>
-
-              {/* SECTION 4: WHY EAW */}
-              <ScrollAnimatedSection id="why-eaw-section" className="max-w-5xl mx-auto px-6 scroll-mt-36 sm:scroll-mt-48 md:scroll-mt-56 lg:scroll-mt-64">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-12 border-b border-zinc-900">
-                  
-                  {/* Why EAW Intro */}
-                  <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-72">
-                    <span className="text-[10px] font-mono tracking-[0.25em] text-[#B08D57] uppercase font-bold block mb-2">
-                      SYSTEM COMPLIANCE / 02
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight font-serif leading-[1.05]">
-                      What Makes EAW Radically Different.
-                    </h2>
-                    <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-                      We define our partners not by the slideshow presentations they display, but by the physical cash leakage they resolve and the structural discipline they embed.
-                    </p>
-                  </div>
-
-                  {/* Why EAW Rows (No generic card boxes!) */}
-                  <div className="lg:col-span-7 divide-y divide-zinc-900">
-                    
-                    <div className="py-6 group grid grid-cols-[auto_1fr] items-start gap-x-5 transition-all duration-300 hover:bg-zinc-950/10 rounded-lg px-2" id="why-eaw-row-1">
-                      <span className="text-xl font-serif text-[#B08D57]/30 group-hover:text-[#B08D57] transition-all font-bold select-none col-start-1 pt-0.5" id="why-eaw-number-1">// 01</span>
-                      <div className="col-start-2 pl-4 border-l border-zinc-900/80 group-hover:border-[#B08D57]/30 transition-colors space-y-2 text-left" id="why-eaw-content-1">
-                        <h4 className="font-bold text-white text-sm font-serif group-hover:translate-x-1 transition-transform">No Mock Templates</h4>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed max-w-sm" id="why-eaw-desc-1">
-                          We do not deploy generic corporate toolkits. We map your specific distribution channels, locate bottlenecks, and write bespoke operational blueprints.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="py-6 group grid grid-cols-[auto_1fr] items-start gap-x-5 transition-all duration-300 hover:bg-zinc-950/10 rounded-lg px-2" id="why-eaw-row-2">
-                      <span className="text-xl font-serif text-[#B08D57]/30 group-hover:text-[#B08D57] transition-all font-bold select-none col-start-1 pt-0.5" id="why-eaw-number-2">// 02</span>
-                      <div className="col-start-2 pl-4 border-l border-zinc-900/80 group-hover:border-[#B08D57]/30 transition-colors space-y-2 text-left" id="why-eaw-content-2">
-                        <h4 className="font-bold text-white text-sm font-serif group-hover:translate-x-1 transition-transform">Partner-Led</h4>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed max-w-sm" id="why-eaw-desc-2">
-                          Your operational account is managed inline by active tactical directors who possess years of proven on-the-ground frontier regional industry expertise.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="py-6 group grid grid-cols-[auto_1fr] items-start gap-x-5 transition-all duration-300 hover:bg-zinc-950/10 rounded-lg px-2" id="why-eaw-row-3">
-                      <span className="text-xl font-serif text-[#B08D57]/30 group-hover:text-[#B08D57] transition-all font-bold select-none col-start-1 pt-0.5" id="why-eaw-number-3">// 03</span>
-                      <div className="col-start-2 pl-4 border-l border-zinc-900/80 group-hover:border-[#B08D57]/30 transition-colors space-y-2 text-left" id="why-eaw-content-3">
-                        <h4 className="font-bold text-white text-sm font-serif group-hover:translate-x-1 transition-transform">On-The-Route</h4>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed max-w-sm" id="why-eaw-desc-3">
-                          We physically join drivers on transit corridors to evaluate delivery clusters and plug working capital friction directly on raw trade routes.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="py-6 group grid grid-cols-[auto_1fr] items-start gap-x-5 transition-all duration-300 hover:bg-zinc-950/10 rounded-lg px-2" id="why-eaw-row-4">
-                      <span className="text-xl font-serif text-[#B08D57]/30 group-hover:text-[#B08D57] transition-all font-bold select-none col-start-1 pt-0.5" id="why-eaw-number-4">// 04</span>
-                      <div className="col-start-2 pl-4 border-l border-zinc-900/80 group-hover:border-[#B08D57]/30 transition-colors space-y-2 text-left" id="why-eaw-content-4">
-                        <h4 className="font-bold text-white text-sm font-serif group-hover:translate-x-1 transition-transform">Absolute Shield</h4>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed max-w-sm" id="why-eaw-desc-4">
-                          We design ledger matching systems configured to automatically balance bank transfers and block dual-handling overhead expenses instantly.
-                        </p>
-                      </div>
-                    </div>
-
-                  </div>
-
-                </div>
-              </ScrollAnimatedSection>
-
-              {/* SECTION 6: LEADERSHIP / MEET OUR EXPERTS */}
-              <ScrollAnimatedSection id="leadership-section" className="max-w-6xl mx-auto px-6 scroll-mt-36 sm:scroll-mt-48 md:scroll-mt-56 lg:scroll-mt-64">
-                
-                {/* Header block with elegant McKinsey-style dual-column alignment */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-12 border-b border-zinc-900 items-end mb-12">
-                  <div className="lg:col-span-6 space-y-4">
-                    <span className="text-[11px] font-mono tracking-[0.3em] text-[#B08D57] uppercase font-bold block">
-                      GOVERNANCE BOARD / 03
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#ffffff] tracking-tight font-serif leading-[1.1]">
-                      Meet Our Experts.
-                    </h2>
-                  </div>
-                  <div className="lg:col-span-6 lg:border-l lg:border-zinc-900 lg:pl-10">
-                    <p className="text-zinc-400 font-sans text-xs sm:text-sm leading-relaxed">
-                      Our team combines deep industry knowledge, strategic thinking, operational excellence, and technology expertise to help organizations achieve measurable business results. We don’t just consult—we execute directly with you in the field.
-                    </p>
-                  </div>
-                </div>
-
-                {/* A Glance Level Highlight Counters / Cards */}
-                <div className="mb-16">
-                  <span className="text-[10px] font-mono tracking-[0.2em] text-zinc-500 uppercase font-bold block mb-6">
-                    OUR EXPERTISE AT A GLANCE
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left" id="operational-metrics-grid">
-                    
-                    {/* Stat 1: Business Transformation */}
-                    <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
-                      <div>
-                        <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">+45%</span>
-                        <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Business Transformation</h3>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Average client revenue acceleration achieved through integrated commercial engines.</p>
-                    </div>
-
-                    {/* Stat 2: Operations Excellence */}
-                    <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
-                      <div>
-                        <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">120+</span>
-                        <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Operations Excellence</h3>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Trade routes fully geocoded, audited, and optimized to eliminate local leakages.</p>
-                    </div>
-
-                    {/* Stat 3: AI & Digital Innovation */}
-                    <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
-                      <div>
-                        <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">15M+</span>
-                        <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">AI & Digital Innovation</h3>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">Daily transaction ledger balances automated, converting COD cash with total control.</p>
-                    </div>
-
-                    {/* Stat 4: Organizational Development */}
-                    <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px]">
-                      <div>
-                        <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">3K+</span>
-                        <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Organizational Development</h3>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug font-normal">Frontline agents and local distributors fully upskilled and performance-coached.</p>
-                    </div>
-
-                    {/* Stat 5: Strategic Advisory */}
-                    <div className="bg-[#0b1c33]/30 backdrop-blur-md border border-zinc-800/60 p-6 rounded-lg flex flex-col justify-between hover:border-[#B08D57]/30 transition-all duration-300 group text-left break-words overflow-hidden w-full h-full min-h-[160px] sm:col-span-2 lg:col-span-4 xl:col-span-4">
-                      <div>
-                        <span className="text-2xl font-serif text-[#B08D57] font-bold block mb-1 group-hover:scale-[1.03] transition-transform origin-left">$120M+</span>
-                        <h3 className="text-xs font-bold text-zinc-200 tracking-tight font-sans">Strategic Advisory</h3>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 font-sans mt-3 leading-snug">In institutional growth capital readiness unlocked for mid-market founders.</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                {/* Experts Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-16">
-                  {EXPERTS_DATA.map((expert) => (
-                    <div 
-                      key={expert.id}
-                      onClick={() => setSelectedExpert(expert)}
-                      className="group relative rounded-xl overflow-hidden bg-[#091523]/65 border border-zinc-800/80 backdrop-blur-md p-5 flex flex-col justify-between hover:scale-[1.02] hover:border-[#B08D57]/40 hover:shadow-2xl hover:shadow-[#B08D57]/5 transition-all duration-500 cursor-pointer"
-                    >
-                      {/* Gold hover light rays */}
-                      <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#B08D57]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                      
-                      <div>
-                        {/* Elegant avatar inside card */}
-                        <div className="relative w-full aspect-square rounded-lg overflow-hidden mb-5 bg-zinc-950">
-                          <img 
-                            src={expert.avatar}
-                            alt={expert.name}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              if (expert.avatarFallback && target.src !== expert.avatarFallback) {
-                                target.src = expert.avatarFallback;
-                              } else {
-                                target.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600";
-                              }
-                            }}
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-40 group-hover:opacity-20 transition-opacity duration-500" />
-                          
-                          {/* Gold premium indicator */}
-                          <div className="absolute top-3 right-3 bg-zinc-950/95 backdrop-blur-md border border-[#B08D57]/40 text-[#B08D57] font-mono text-[9px] px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">
-                            {expert.experience}
-                          </div>
-                        </div>
-
-                        {/* Title block */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-1">
-                            <h3 className="text-base font-bold text-white font-serif tracking-tight group-hover:text-[#B08D57]/90 transition-colors line-clamp-1">
-                              {expert.name}
-                            </h3>
-                            <div className="flex items-center gap-1.5 flex-shrink-0">
-                              {expert.linkedin && (
-                                <a 
-                                  href={expert.linkedin}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="text-zinc-500 hover:text-[#B08D57] transition-colors p-1 rounded hover:bg-zinc-800/30 flex items-center justify-center"
-                                  title="View LinkedIn Profile"
-                                >
-                                  <Linkedin size={15} />
-                                </a>
-                              )}
-                              <span className="text-zinc-500 group-hover:text-[#B08D57]/95 transition-colors">
-                                <ArrowUpRight size={15} className="transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                              </span>
-                            </div>
-                          </div>
-                          <p className="text-[10px] font-mono uppercase tracking-widest text-[#B08D57] font-semibold line-clamp-2 min-h-[30px]">
-                            {expert.title}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Hover specializations list */}
-                      <div className="mt-5 pt-4 border-t border-zinc-900/40 group-hover:border-[#B08D57]/20 transition-all">
-                        <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-1.5 font-semibold">Core Specializations</span>
-                        <div className="flex flex-wrap gap-1">
-                          {expert.specializations.slice(0, 3).map((spec, i) => (
-                            <span key={i} className="text-[8px] text-[#B08D57] bg-[#B08D57]/5 border border-[#B08D57]/15 px-1.5 py-0.5 rounded">
-                              {spec}
-                            </span>
-                          ))}
-                          {expert.specializations.length > 3 && (
-                            <span className="text-[8px] text-zinc-400 px-1 py-0.5">
-                              +{expert.specializations.length - 3} more
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-3.5 text-[9px] text-zinc-500 group-hover:text-zinc-200 flex items-center gap-1 font-sans font-medium transition-colors">
-                          <span>View Credentials</span>
-                          <span className="text-[#B08D57]">→</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* PREMIUM GLASSMORPHIC MODAL WINDOW WITH ENTRANCE ANIMATIONS */}
-                <AnimatePresence>
-                  {selectedExpert && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto"
-                    >
-                      {/* Backdrop click closer */}
-                      <div className="absolute inset-0 cursor-default" onClick={() => setSelectedExpert(null)} />
-                      
-                      {/* Modal Content Box */}
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                        transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
-                        className="relative w-full max-w-3xl bg-[#091523]/95 border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl z-10 text-left flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh] overflow-y-auto md:overflow-visible"
-                      >
-                        {/* Premium golden header micro line */}
-                        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#B08D57] to-transparent" />
-
-                        {/* Profile Photo sidebar */}
-                        <div className="w-full md:w-2/5 relative min-h-[220px] md:min-h-auto bg-zinc-950 flex-shrink-0">
-                          <img 
-                            src={selectedExpert.avatar} 
-                            alt={selectedExpert.name}
-                            className="w-full h-full object-cover absolute inset-0"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              if (selectedExpert.avatarFallback && target.src !== selectedExpert.avatarFallback) {
-                                target.src = selectedExpert.avatarFallback;
-                              } else {
-                                target.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600";
-                              }
-                            }}
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#091523] via-transparent to-transparent opacity-85 md:opacity-40" />
-                          
-                          {/* Close button inside mobile version */}
-                          <div className="absolute inset-x-0 bottom-0 p-5 z-10 bg-gradient-to-t from-[#091523] via-[#091523]/25 to-transparent md:hidden">
-                            <span className="text-[10px] font-mono uppercase tracking-widest text-[#B08D57] font-bold">
-                              {selectedExpert.experience}
-                            </span>
-                            <div className="flex items-center justify-between gap-2 mt-0.5">
-                              <h2 className="text-2xl font-bold font-serif text-white tracking-tight">{selectedExpert.name}</h2>
-                              {selectedExpert.linkedin && (
-                                <a 
-                                  href={selectedExpert.linkedin} 
-                                  target="_blank" 
-                                  rel="noopener noreferrer" 
-                                  className="text-zinc-300 hover:text-[#B08D57] transition-colors p-1.5 bg-[#091523]/80 backdrop-blur-sm rounded border border-zinc-800"
-                                >
-                                  <Linkedin size={15} />
-                                </a>
-                              )}
-                            </div>
-                            <p className="text-xs text-zinc-400 font-sans mt-0.5">{selectedExpert.title}</p>
-                          </div>
-
-                          {/* Desktop Experience widget */}
-                          <div className="hidden md:block absolute bottom-6 left-6 right-6 bg-[#091523]/95 backdrop-blur-md border border-zinc-850 p-4 rounded-xl shadow-lg">
-                            <span className="text-[9px] font-mono text-[#B08D57] uppercase tracking-wider block mb-1">TRACK RECORD</span>
-                            <div className="text-xl font-bold text-white font-serif">{selectedExpert.experience}</div>
-                            <div className="text-[10px] text-zinc-400 mt-1">Of active, field-governed market execution</div>
-                          </div>
-                        </div>
-
-                        {/* Credentials Content Area */}
-                        <div className="w-full md:w-3/5 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto max-h-[70vh] md:max-h-[85vh]">
-                          
-                          {/* Top-Right Absolute Close */}
-                          <button 
-                            onClick={() => setSelectedExpert(null)}
-                            className="absolute top-4 right-4 z-20 p-2 text-zinc-400 hover:text-white hover:bg-zinc-900/50 rounded-full transition-colors border border-zinc-800/40 bg-zinc-950/70 backdrop-blur-sm"
-                            aria-label="Close modal"
-                          >
-                            <X size={15} />
-                          </button>
-
-                          <div className="space-y-5">
-                            {/* Desktop Header */}
-                            <div className="hidden md:block space-y-1">
-                              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#B08D57] font-bold">
-                                SENIOR CONSULTING CREDENTIALS
-                              </span>
-                              <div className="flex items-center justify-between gap-3">
-                                <h2 className="text-3xl font-serif text-white tracking-tight font-extrabold">
-                                  {selectedExpert.name}
-                                </h2>
-                                {selectedExpert.linkedin && (
-                                  <a 
-                                    href={selectedExpert.linkedin} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className="text-zinc-400 hover:text-[#B08D57] transition-colors p-1.5 bg-zinc-900/60 rounded border border-zinc-800 flex items-center justify-center hover:scale-105"
-                                    title="View LinkedIn Profile"
-                                  >
-                                    <Linkedin size={16} />
-                                  </a>
-                                )}
-                              </div>
-                              <p className="text-xs text-zinc-400 mt-1">
-                                {selectedExpert.title}
-                              </p>
-                            </div>
-
-                            {/* Luxury tagline callout */}
-                            <div className="border-l-2 border-[#B08D57] pl-4 italic text-zinc-200 text-xs sm:text-sm my-3 font-serif bg-gradient-to-r from-[#B08D57]/5 to-transparent py-2.5 pr-2 rounded-r-lg">
-                              "{selectedExpert.tagline}"
-                            </div>
-
-                            {/* Biography */}
-                            <div className="space-y-4 text-xs sm:text-[13px] text-zinc-300 leading-relaxed font-sans">
-                              <p>{selectedExpert.biography}</p>
-
-                              {/* Two columns: Expertise details + Industries served */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800/50">
-                                <div>
-                                  <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-2 flex items-center gap-1.5">
-                                    <Award size={12} className="text-[#B08D57]" /> Expertise Areas
-                                  </h4>
-                                  <ul className="space-y-1.5 text-zinc-300">
-                                    {selectedExpert.expertiseDetails.map((item, idx) => (
-                                      <li key={idx} className="flex gap-1.5 items-start text-[11px]">
-                                        <span className="text-[#B08D57] text-[10px] mt-0.5">•</span>
-                                        <span>{item}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-
-                                <div>
-                                  <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-2 flex items-center gap-1.5">
-                                    <Briefcase size={12} className="text-[#B08D57]" /> Sectors Served
-                                  </h4>
-                                  <ul className="space-y-1.5 text-zinc-300">
-                                    {selectedExpert.industriesServed.map((item, idx) => (
-                                      <li key={idx} className="flex gap-1.5 items-start text-[11px]">
-                                        <span className="text-emerald-500 text-[10px] mt-0.5">✓</span>
-                                        <span>{item}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              </div>
-
-                              {/* Leadership Summary Panel */}
-                              <div className="pt-4 border-t border-zinc-800/50">
-                                <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-1.5">
-                                  Leadership & Track Record
-                                </h4>
-                                <p className="text-[11px] text-zinc-400">
-                                  {selectedExpert.experienceSummary}
-                                </p>
-                              </div>
-
-                              {/* Philosophy summary */}
-                              <div className="pt-4 border-t border-zinc-800/50">
-                                <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold mb-1">
-                                  Professional Philosophy
-                                </h4>
-                                <p className="text-[11px] text-zinc-400 italic font-serif bg-zinc-950/20 p-2.5 rounded border border-zinc-900/60 leading-relaxed">
-                                  "{selectedExpert.philosophy}"
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Close & Booking CTA */}
-                          <div className="mt-8 pt-4 border-t border-zinc-850 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                            <span className="text-[10px] font-mono text-zinc-500">
-                              * Subject to scheduling board clearances.
-                            </span>
-                            <div className="flex items-center gap-2.5">
-                              <button
-                                onClick={() => setSelectedExpert(null)}
-                                className="px-4 py-2 text-xs font-mono tracking-wider font-semibold text-zinc-400 hover:text-white transition-colors"
-                              >
-                                Close
-                              </button>
-                              <button
-                                onClick={() => {
-                                  // Determine appropriate challenge & route message
-                                  let challengeLabel = "Route-to-Market Pipeline";
-                                  if (selectedExpert.id === "edwin") challengeLabel = "Agile Board Cadencing";
-                                  if (selectedExpert.id === "winmax") challengeLabel = "Financial Ledger Systems";
-                                  if (selectedExpert.id === "amina") challengeLabel = "Digital Transformation Strategy";
-                                  if (selectedExpert.id === "dapo") challengeLabel = "Finance & ERP Transformation";
-                                  if (selectedExpert.id === "bankole") challengeLabel = "AI Automation & Intelligent Workflows";
-
-                                  setContactChallenge(challengeLabel);
-                                  setContactMessage(`Initial scheduling request to initiate brief advisory consultations with ${selectedExpert.name}, ${selectedExpert.title}. Looking to secure structured insights into: ${selectedExpert.specializations.join(", ")}.`);
-                                  
-                                  // Close modal
-                                  setSelectedExpert(null);
-                                  
-                                  // Scroll seamlessly to form 
-                                  scrollToSection("contact-section");
-                                }}
-                                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#B08D57] hover:bg-[#967746] text-[#091523] font-bold text-xs uppercase tracking-wider rounded-lg transition-transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg font-mono"
-                              >
-                                Contact Consultant <ArrowUpRight size={13} />
-                              </button>
-                            </div>
-                          </div>
-
-                        </div>
-                      </motion.div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Closing quote */}
-                <div className="text-center max-w-3xl mx-auto pt-8 border-t border-zinc-900/60 transition-all">
-                  <p className="text-[#B08D57] font-serif italic text-sm sm:text-base md:text-lg leading-relaxed font-normal">
-                    "Every engagement is supported by experienced professionals committed to delivering practical solutions, measurable outcomes, and sustainable growth."
-                  </p>
-                </div>
-
-              </ScrollAnimatedSection>
-
+          {activeTab === "experts" && (
+            <motion.div key="experts-view" className="advisory-route" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              {leadership}
             </motion.div>
           )}
 
@@ -1234,22 +1074,14 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
               transition={{ duration: 0.25 }}
-              className="py-12 space-y-12 sm:space-y-20 pb-16 sm:pb-24"
+              className="advisory-route advisory-services space-y-10 sm:space-y-16"
             >
-              {/* Standalone Header */}
-              <div className="max-w-5xl mx-auto px-6 text-center space-y-4">
-                <span className="text-xs font-mono tracking-widest text-[#B08D57] uppercase font-bold block">
-                  WHAT WE DELIVER
-                </span>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight font-serif leading-tight">
-                  Advisory Services & Sector Expertise
-                </h1>
-                <p className="text-zinc-400 font-sans text-xs sm:text-sm max-w-xl mx-auto">
-                  Our core methodologies are engineered for margin protection, direct-to-retail distribution, and robust enterprise governance across West Africa.
-                </p>
-              </div>
+              <AdvisoryMasthead eyebrow="Advisory services" title="Build a business that performs."
+                description="From reaching more customers to strengthening controls and cash flow, EAW helps your team put improvements to work.">
+                <AdvisoryInstrument kind="services" items={readings.services} />
+              </AdvisoryMasthead>
 
-              <div className="max-w-5xl mx-auto px-6">
+              <div className="advisory-service-feature max-w-[82rem] mx-auto px-6">
                 <button type="button" className="execution-link" onClick={() => {
                   navigate("/our-services/route-to-market");
                   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1260,7 +1092,7 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
           )}
 
           {activeTab === "route-to-market" && (
-            <motion.div key="route-to-market" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="route-to-market" className="advisory-route" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <RouteToMarketPage onConsult={() => {
                 navigate("/contact-us");
                 window.scrollTo({ top: 0, behavior: "instant" });
@@ -1276,20 +1108,12 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
               transition={{ duration: 0.25 }}
-              className="py-12 pb-16 sm:pb-24 space-y-12"
+              className="advisory-route space-y-10"
             >
-              {/* Standalone Header */}
-              <div className="max-w-5xl mx-auto px-6 text-center space-y-4">
-                <span className="text-xs font-mono tracking-widest text-[#B08D57] uppercase font-bold block">
-                  TALENT BENCH ACQUISITION
-                </span>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight font-serif leading-tight">
-                  Join EAW Advisory Team
-                </h1>
-                <p className="text-zinc-400 font-sans text-xs sm:text-sm max-w-xl mx-auto">
-                  Submit your strategic executive profile and experience credentials directly to our lead partner selection board.
-                </p>
-              </div>
+              <AdvisoryMasthead eyebrow="Careers at EAW" title="Do the work that changes businesses."
+                description="We work alongside leaders and operational teams across West Africa. Share your experience and tell us what you can bring to an engagement.">
+                <AdvisoryInstrument kind="bench" items={readings.people} />
+              </AdvisoryMasthead>
 
               <CareersSection 
                 careerStatus={careerStatus}
@@ -1316,20 +1140,12 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
               transition={{ duration: 0.25 }}
-              className="py-12 pb-16 sm:pb-24 space-y-12"
+              className="advisory-route space-y-10"
             >
-              {/* Standalone Header */}
-              <div className="max-w-5xl mx-auto px-6 text-center space-y-4">
-                <span className="text-xs font-mono tracking-widest text-[#B08D57] uppercase font-bold block">
-                  ENGAGEMENT PROTOCOLS
-                </span>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight font-serif leading-tight">
-                  Secure Your Tactical Briefing
-                </h1>
-                <p className="text-zinc-400 font-sans text-xs sm:text-sm max-w-xl mx-auto">
-                  Schedule direct calendar time with our managing team and coordinate on-site route audits for your enterprise.
-                </p>
-              </div>
+              <AdvisoryMasthead eyebrow="Executive consultation" title="Start with the challenge in front of you."
+                description="Tell us what your business is working through and choose a preferred time to speak with the EAW team.">
+                <AdvisoryInstrument kind="calendar" items={readings.calendar} />
+              </AdvisoryMasthead>
 
               <BookingSection 
                 contactName={contactName}
@@ -1366,43 +1182,26 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
               transition={{ duration: 0.25 }}
-              className="max-w-5xl mx-auto px-6 py-12 space-y-12"
+              className="advisory-route"
               id="blog-tab-content"
             >
               
-              {/* Blog Title Header */}
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-zinc-900 pb-8">
-                <div className="space-y-3">
-                  <span className="text-xs font-mono tracking-widest text-[#B08D57] uppercase font-bold block">
-                    EXECUTIVE PERSPECTIVES
-                  </span>
-                  <h1 className="text-2xl min-[360px]:text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight font-serif leading-[1.15] md:leading-tight">
-                    Insights & Analysis
-                  </h1>
-                  <p className="text-zinc-500 font-sans text-xs sm:text-sm max-w-xl">
-                    Pragmatic, system-oriented guidance written by current active partners to defend frontier operational margins.
-                  </p>
-                </div>
-
-                {/* Return button */}
-                <button
-                  onClick={() => { navigate("/"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                  className="px-4 py-2 border border-zinc-800 hover:border-zinc-500 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white uppercase transition-colors cursor-pointer w-fit"
-                >
-                  ← Back to Home
-                </button>
-              </div>
-
+              <AdvisoryMasthead eyebrow="Insights" title="Lessons from the field."
+                description="Practical perspectives on strategy, operations, governance and finance from the EAW team.">
+                <AdvisoryInstrument kind="archive" items={readings.archive} />
+              </AdvisoryMasthead>
+              <div className="advisory-blog-content space-y-10">
               {/* Research Bar & Category selectors */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                 
                 {/* Search Term */}
                 <div className="md:col-span-6 relative">
                   <input 
-                    type="text"
+                    type="search"
+                    aria-label="Search insights"
                     value={blogSearch}
                     onChange={(e) => setBlogSearch(e.target.value)}
-                    placeholder="Search strategic keywords (e.g. leakage, cadence, RTM)..."
+                    placeholder="Search insights"
                     className="w-full bg-zinc-950 border border-[#2b3341] focus:border-[#B08D57] rounded-xl p-3 pl-10 text-base md:text-xs text-white placeholder-zinc-500 font-sans focus:outline-none"
                   />
                   <Search size={14} className="text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1569,6 +1368,7 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
                 </div>
               )}
 
+              </div>
             </motion.div>
           )}
 
@@ -1580,10 +1380,11 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
               transition={{ duration: 0.25 }}
-              className="max-w-3xl mx-auto px-6 py-12 space-y-8"
+              className="advisory-post max-w-3xl px-6 py-12 space-y-8"
               id="blog-post-view"
             >
               
+              <AdvisoryReadingProgress />
               {/* Back button */}
               <button
                 onClick={() => { navigate("/blog"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
@@ -1663,6 +1464,7 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
           {activeTab === "approach" && (
             <motion.div
               key="approach-view"
+              className="advisory-route"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -1678,50 +1480,29 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
         </AnimatePresence>
       </main>
 
-      {/* 4. Footer */}
-      <footer className="bg-zinc-950 border-t border-zinc-900 py-12 text-zinc-500 text-xs">
-        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          
-          <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center">
-              <Logo size="sm" />
-            </div>
-            <p className="max-w-sm text-zinc-500 text-[11px] leading-relaxed">
-              Leading Route-to-Market strategic developers and bookkeeping system specialists ensuring operational transparency and zero working capital shrinkage in frontier emerging environments.
-            </p>
-            {/* Social Media Row */}
-            <div className="flex items-center gap-3 pt-1">
-              <a
-                href="https://www.linkedin.com/company/ed-alfie-winmax-advisory/?lipi=urn%3Ali%3Apage%3Ad_flagship3_search_srp_all%3BvVcqXKRURBqEro6J2ME1vQ%3D%3D"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-zinc-500 hover:text-[#B08D57] transition-all duration-300 p-2 rounded-lg hover:bg-zinc-900/40 flex items-center justify-center border border-transparent hover:border-zinc-800/30 active:scale-95 transform"
-                title="Follow us on LinkedIn"
-              >
-                <Linkedin size={20} strokeWidth={1.5} />
-              </a>
-            </div>
-          </div>
-
-          <div className="md:col-span-3 space-y-2.5">
-            <span className="text-[10px] font-mono uppercase text-white font-bold block tracking-wider">Corporate Directory</span>
-            <button onClick={() => scrollToSection("about-section")} className="block text-[#B08D57] hover:underline cursor-pointer py-0.5 text-left text-zinc-400 hover:text-white">About Us overview</button>
-            <button onClick={() => scrollToSection("services-section")} className="block text-[#B08D57] hover:underline cursor-pointer py-0.5 text-left text-zinc-400 hover:text-white">Core strategic pillars</button>
-            <button onClick={() => scrollToSection("leadership-section")} className="block text-[#B08D57] hover:underline cursor-pointer py-0.5 text-left text-zinc-400 hover:text-white">Advisory leadership roles</button>
-            <button onClick={() => scrollToSection("career-section")} className="block text-[#B08D57] hover:underline cursor-pointer py-0.5 text-left text-zinc-400 hover:text-white">Careers at EAW team</button>
-          </div>
-
-          <div className="md:col-span-4 space-y-2.5">
-            <span className="text-[10px] font-mono uppercase text-white font-bold block tracking-wider">Strategic Sprints</span>
-            <p className="text-zinc-600 text-[11px] leading-relaxed">
-              We operate exclusively in high-discipline frameworks. Secure connections are classified in compliance with ISO 27001 parameters and GDPR operational standards.
-            </p>
-            <span className="text-[10px] font-mono block text-zinc-600">
-              © 2026 EAW ADVISORY. ALL PARTNERS RESERVED.
-            </span>
-          </div>
-
+      <footer className="advisory-footer">
+        <div className="advisory-footer-cta">
+          <h2>What does your business need to change?</h2>
+          <button type="button" className="advisory-footer-action" onClick={() => openPage("/contact-us")}>
+            Book a consultation <ArrowUpRight size={18} />
+          </button>
         </div>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <div className="text-sm space-y-3">
+            <Logo size="sm" />
+            <p className="max-w-xs">Ed Alfie &amp; Winmax Advisory works with leadership teams across West Africa.</p>
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-3 text-sm self-start sm:col-span-2">
+            <button type="button" className="text-left hover:text-white" onClick={() => scrollToSection("about-section")}>About EAW</button>
+            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/our-approach")}>Our approach</button>
+            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/our-services")}>Services</button>
+            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/meet-our-experts")}>Meet our experts</button>
+            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/blog")}>Insights</button>
+            <button type="button" className="text-left hover:text-white" onClick={() => openPage("/careers")}>Careers</button>
+            <a className="hover:text-white" href="https://www.linkedin.com/company/ed-alfie-winmax-advisory/" target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={13} className="inline" /></a>
+          </nav>
+        </div>
+        <small>© 2026 Ed Alfie &amp; Winmax Advisory</small>
       </footer>
 
       {/* Floating AI Strategic Planning Desk Chatbot */}
@@ -1733,5 +1514,6 @@ const handleBookingSubmit = async (e: React.FormEvent) => {
       />
 
     </div>
+    </MotionConfig>
   );
 }

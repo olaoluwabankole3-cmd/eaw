@@ -22,7 +22,12 @@
 }
 .execution-stage[data-revealed="true"] { background: #0a1b30; }
 .execution-stage[data-revealed="true"] .execution-story { visibility: visible; }
-.execution-stage[data-revealed="true"] .execution-opening { visibility: hidden; }
+.execution-opening {
+  position: relative;
+  z-index: 3;
+  transform: translate3d(0, var(--opening-lift, 0%), 0);
+}
+.execution-opening[inert] { visibility: hidden; }
 .execution-visual {
   position: absolute;
   inset: 0 0 0 26%;
@@ -55,36 +60,6 @@
   font-size: clamp(.81rem, 1.2vw, 1.06rem);
   line-height: 1.52;
 }
-.execution-fabric {
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  width: 50.15%;
-  height: calc(100svh - var(--execution-header));
-  min-height: 290px;
-  opacity: var(--fabric-opacity, 0);
-  pointer-events: none;
-  background-color: #13253c;
-  background-image:
-    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(91deg, #06101d88 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(93deg, #071426 0%, #0a192c 2%, #304762 4%, #162943 7%, #081629 12%);
-  box-shadow: inset -12px 0 20px #03070cd9, 0 0 20px #03070c90;
-  will-change: opacity, transform;
-}
-.execution-fabric--left {
-  left: 0;
-  border-right: 2px solid #b08d5780;
-  transform-origin: left;
-  transform: translate3d(calc(0% - var(--fabric-travel, 0%)), 0, 0) scaleX(var(--fabric-gather, 1));
-}
-.execution-fabric--right {
-  right: 0;
-  border-left: 2px solid #b08d5780;
-  transform-origin: right;
-  transform: translate3d(var(--fabric-travel, 0%), 0, 0) scaleX(var(--fabric-gather, 1));
-}
-.execution-story, .execution-fabric { clip-path: inset(0); }
 .execution-stage { overflow: clip; }
 .execution-toggle {
   display: inline-flex;
@@ -139,13 +114,12 @@
 }
 @media (max-height: 490px) and (prefers-reduced-motion: no-preference) {
   .execution-stage { top: 0; }
-  .execution-story, .execution-fabric { height: 100svh; }
+  .execution-story { height: 100svh; }
   .execution-copy { padding-top: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .execution-journey { min-height: 0; }
   .execution-stage, .execution-story { position: relative; top: auto; }
   .execution-story { visibility: visible; min-height: 520px; }
-  .execution-stage[data-revealed="true"] .execution-opening { visibility: visible; }
-  .execution-fabric { display: none; }
+  .execution-opening { transform: none; }
 }

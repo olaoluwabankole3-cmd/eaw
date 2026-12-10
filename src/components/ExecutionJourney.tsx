@@ -23,6 +23,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
   const reduced = useReducedMotion();
   const [chapter, setChapter] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [openingClear, setOpeningClear] = useState(false);
   const [manualChapter, setManualChapter] = useState(0);
 
   useEffect(() => {
@@ -38,15 +39,14 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
       const distance = Math.max(1, bounds.height - pinned.offsetHeight);
       const progress = Math.min(1, Math.max(0, (top - bounds.top) / distance));
       const clamp = (value: number) => Math.max(0, Math.min(1, value));
-      const open = clamp((progress - 0.12) / 0.24);
+      const open = clamp(progress / 0.33);
       const easedOpen = open * open * (3 - 2 * open);
-      pinned.style.setProperty("--fabric-opacity", String(clamp(progress / 0.10)));
-      pinned.style.setProperty("--fabric-travel", `${easedOpen * 108}%`);
-      pinned.style.setProperty("--fabric-gather", String(1 - open * 0.34));
+      pinned.style.setProperty("--opening-lift", `${-easedOpen * 100}%`);
+      setOpeningClear(open >= 1);
       machineProgress.current = clamp((progress - 0.13) / 0.84);
       const nextChapter = progress < 0.47 ? 0 : progress < 0.63 ? 1 : progress < 0.89 ? 2 : 3;
       setChapter(nextChapter);
-      setRevealed(progress >= 0.12);
+      setRevealed(progress > 0);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -65,7 +65,7 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
   const currentChapter = invoiceChapters[step];
   return <div className="execution-journey" ref={area}>
     <div className="execution-stage" ref={stage} data-revealed={revealed}>
-      <div className="execution-opening" inert={revealed && !reduced}>
+      <div className="execution-opening" inert={openingClear && !reduced}>
         {children}
       </div>
       <section className="execution-story execution-story--invoice" aria-label="How EAW advises a business" inert={!revealed && !reduced}>
@@ -80,8 +80,6 @@ export default function ExecutionJourney({ children, onExplore }: { children: Re
         </div>
         {(revealed || reduced) && <InvoiceStory step={step} progress={machineProgress} reduced={reduced} />}
       </section>
-      <div aria-hidden="true" className="execution-fabric execution-fabric--left" />
-      <div aria-hidden="true" className="execution-fabric execution-fabric--right" />
     </div>
   </div>;
 }

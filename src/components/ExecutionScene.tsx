@@ -5,7 +5,7 @@ import { SVGRenderer } from "three/addons/renderers/SVGRenderer.js";
 const gold = 0xd9b580;
 const slate = 0x527087;
 const ink = 0x20364e;
-const paper = 0xe1dfd4;
+const ivory = 0xe1dfd4;
 
 function box(parent: THREE.Object3D, size: [number, number, number], position: [number, number, number], color: number) {
   const mesh = new THREE.Mesh(
@@ -17,18 +17,6 @@ function box(parent: THREE.Object3D, size: [number, number, number], position: [
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-function document(parent: THREE.Object3D, x: number, z: number, color = paper) {
-  const sheet = new THREE.Group();
-  sheet.position.set(x, 0, z);
-  parent.add(sheet);
-  box(sheet, [2.5, 0.12, 3.3], [0, 0, 0], color);
-  box(sheet, [1.33, 0.025, 0.13], [-0.36, 0.071, -1.19], gold);
-  [1.95, 1.55, 1.77, 1.22].forEach((length, index) => {
-    box(sheet, [length, 0.024, 0.055], [(length - 1.95) / 2, 0.074, -0.65 + 0.28 * index], slate);
-  });
-  return sheet;
 }
 
 function makeRenderer(host: HTMLDivElement) {
@@ -59,57 +47,45 @@ function makeScene() {
 
   const workspace = new THREE.Group();
   scene.add(workspace);
-  box(workspace, [12.2, 0.28, 8.2], [0, -0.42, 0], 0x263f53);
-  box(workspace, [11.95, 0.12, 7.92], [0, -0.24, 0], 0x36526a);
+  box(workspace, [11.7, 0.55, 7.35], [0, -0.32, 0], ink).renderOrder = -3;
+  box(workspace, [11.6, 0.07, 7.25], [0, -0.06, 0], gold).renderOrder = -2;
+  box(workspace, [11.14, 0.1, 6.8], [0, 0.03, 0], 0x334c61).renderOrder = -1;
 
-  const [diagnose, prioritize, execute, review] = Array.from({ length: 4 }, () => {
-    const group = new THREE.Group();
-    workspace.add(group);
-    return group;
-  });
-
-  const records = [
-    document(diagnose, -3.15, 0.35),
-    document(diagnose, 0, -0.55, 0xb8c7cc),
-    document(diagnose, 3.15, 0.45),
-  ];
-  records[0].rotation.y = -0.2;
-  records[2].rotation.y = 0.19;
-  const finding = box(diagnose, [7.9, 0.1, 0.085], [0, 0.13, 1.48], gold);
-  records.forEach((record) => box(record, [0.47, 0.06, 0.34], [0.61, 0.085, 0.8], gold));
-
-  const strategy = new THREE.Group();
-  prioritize.add(strategy);
-  box(strategy, [5.9, 0.13, 4.55], [0, 0.05, 0], paper);
-  box(strategy, [3.95, 0.03, 0.14], [-0.55, 0.13, -1.65], slate);
-  for (let row = 0; row < 3; row++) {
-    const z = -0.84 + row * 0.92;
-    box(strategy, [0.37, 0.06, 0.37], [-2.15, 0.15, z], row === 0 ? gold : slate);
-    box(strategy, [3.4 - row * 0.38, 0.03, 0.08], [-0.03, 0.135, z], ink);
+  function rail(a: THREE.Vector3, b: THREE.Vector3, width: number, color: number) {
+    const center = a.clone().lerp(b, 0.5);
+    const segment = box(workspace, [a.distanceTo(b), 0.09, width], [center.x, center.y, center.z], color);
+    segment.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+    return segment;
   }
-  const priorityCards = [
-    box(prioritize, [2.4, 0.13, 0.67], [-4.3, 0.14, 1.1], slate),
-    box(prioritize, [2.4, 0.13, 0.67], [4.3, 0.14, 1.1], slate),
-  ];
-  const decision = box(strategy, [0.91, 0.17, 0.85], [1.75, 0.25, -0.75], gold);
 
-  const milestone = [-3.7, 0, 3.7].map((x, index) => {
-    const card = document(execute, x, 0.25, index === 1 ? paper : 0xb8c7cc);
-    box(card, [2.2, 0.04, 0.24], [0, 0.081, 1.25], gold);
-    return card;
-  });
-  box(execute, [8.1, 0.055, 0.085], [0, 0.06, 2.46], gold);
-  const marker = box(execute, [0.26, 0.2, 0.44], [-3.7, 0.15, 2.46], gold);
+  const stops = [
+    [-4.3, 0], [-2.3, 0], [-0.7, -1.95], [-0.7, 1.9],
+    [1.7, -1.95], [1.7, 1.9], [3.8, -1.95], [3.8, 0], [3.8, 1.9],
+  ].map(([x, z]) => new THREE.Vector3(x, 0.17, z));
+  const links = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5], [4, 6], [4, 7], [5, 7], [5, 8], [6, 7], [7, 8]];
+  links.forEach(([a, b]) => rail(stops[a], stops[b], 0.19, ink));
 
-  const scorecard = new THREE.Group();
-  review.add(scorecard);
-  box(scorecard, [8.8, 0.14, 4.65], [0, 0.04, 0], ink);
-  const bars = Array.from({ length: 6 }, (_, i) => {
-    const height = [0.65, 1.15, 0.82, 1.69, 0.94, 1.9][i];
-    return { mesh: box(scorecard, [0.61, 1, 0.55], [-3.1 + i * 1.24, 0, 0.52], i % 2 ? gold : slate), height };
+  const plannedRoute = [0, 1, 2, 4, 6, 7, 8].map((index) => stops[index]);
+  const segments = plannedRoute.slice(1).map((end, index) => rail(
+    plannedRoute[index].clone().add(new THREE.Vector3(0, 0.065, 0)),
+    end.clone().add(new THREE.Vector3(0, 0.065, 0)),
+    0.097, gold,
+  ));
+  const route = new THREE.CurvePath<THREE.Vector3>();
+  plannedRoute.slice(1).forEach((end, index) => route.add(new THREE.LineCurve3(plannedRoute[index], end)));
+
+  stops.forEach(({ x, z }, index) => {
+    box(workspace, [0.45, 0.12, 0.45], [x, 0.24, z], gold);
+    box(workspace, [0.34, 0.18, 0.34], [x, 0.36, z], index === 0 ? ivory : slate);
   });
-  box(scorecard, [7.6, 0.025, 0.07], [0, 0.13, 1.2], paper);
-  return { scene, workspace, groups: [diagnose, prioritize, execute, review], records, finding, priorityCards, decision, milestone, marker, bars };
+
+  const markers = [6, 7, 8].map((index) => {
+    const { x, z } = stops[index];
+    return box(workspace, [0.31, 0.4, 0.31], [x, 0.45, z], 0x78b799);
+  });
+  const cursor = box(workspace, [0.36, 0.13, 0.24], [0, 0.55, 0], ivory);
+  const alert = box(workspace, [0.31, 0.31, 0.31], [stops[1].x, 0.55, stops[1].z], 0xc96d45);
+  return { scene, workspace, segments, route, cursor, markers, alert };
 }
 
 interface Props {
@@ -130,7 +106,7 @@ export default function ExecutionScene({ chapter, active, reduced }: Props) {
     const model = makeScene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 80);
     const goal = new THREE.Vector3();
-    const focus = new THREE.Vector3(0, 0, 0);
+    const focus = new THREE.Vector3(0, 0, 0.85);
     let frame = 0;
     let lastTime = 0;
     let chapterStart = 0;
@@ -156,29 +132,32 @@ export default function ExecutionScene({ chapter, active, reduced }: Props) {
         chapterStart = time;
         dirty = true;
       }
-      if (reduced ? !dirty : time - lastTime < 1000 / 28 && !dirty) return;
+      if (!dirty && (reduced || time - chapterStart > 1600 || time - lastTime < 1000 / 28)) return;
       lastTime = time;
       const progress = reduced ? 1 : Math.min(1, (time - chapterStart) / 1350);
       const reveal = 1 - (1 - progress) ** 3;
-      model.groups.forEach((group, index) => { group.visible = index === chapter; });
-      model.records.forEach((record, index) => {
-        record.position.y = (1 - reveal) * (index === 1 ? 0.27 : 0.13);
-        record.position.x = (index - 1) * (3.15 + (1 - reveal) * 0.46);
+      model.segments.forEach((segment, index) => {
+        segment.visible = chapter > 0 && (chapter !== 1 || index < Math.ceil(reveal * model.segments.length));
       });
-      model.finding.scale.x = Math.max(0.001, reveal);
-      model.priorityCards.forEach((card, index) => { card.position.x = (index ? 1 : -1) * (4.42 - reveal * 0.21); });
-      model.decision.position.y = 0.24 + (1 - reveal) * 0.75;
-      model.milestone.forEach((card, index) => { card.position.y = Math.max(0, 1 - progress * 2 + index * 0.28) * 0.38; });
-      model.marker.position.x = -3.7 + reveal * 7.4;
-      model.bars.forEach(({ mesh, height }) => {
-        mesh.scale.y = Math.max(0.02, height * reveal);
-        mesh.position.y = 0.12 + mesh.scale.y / 2;
+      model.alert.visible = chapter === 0;
+      model.cursor.visible = chapter === 2;
+      if (chapter === 2) {
+        const point = model.route.getPointAt(reveal);
+        const direction = model.route.getTangentAt(Math.min(reveal, 0.9999));
+        model.cursor.position.set(point.x, 0.53, point.z);
+        model.cursor.rotation.y = -Math.atan2(direction.z, direction.x);
+      }
+      model.markers.forEach((marker, index) => {
+        const amount = Math.max(0.02, Math.min(1, reveal * 1.4 - index * 0.18));
+        marker.visible = chapter === 3;
+        marker.scale.y = amount;
+        marker.position.y = 0.45 + 0.2 * amount;
       });
       const portrait = camera.aspect < 1.1;
-      goal.set(portrait ? 8 : 7 + chapter * 0.75, portrait ? 15 : 12, portrait ? 15 : 11.5);
+      goal.set(portrait ? 9 : 6.5 + chapter * 0.6, portrait ? 18 : 13.5, portrait ? 19 : 12.5);
       camera.position.lerp(goal, cameraReady && !reduced ? 0.13 : 1);
       camera.lookAt(focus);
-      model.workspace.rotation.y = -0.12 + 0.045 * chapter + (reduced ? 0 : Math.sin(time * 0.00105) * 0.035);
+      model.workspace.rotation.y = -0.12 + 0.045 * chapter + (reduced ? 0 : (1 - reveal) * 0.08);
       renderer.render(model.scene, camera);
       cameraReady = true;
       dirty = false;

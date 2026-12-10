@@ -167,19 +167,13 @@ export default function ServicesSection() {
         </div>
 
         {/* Editorial Stacked Row Layout */}
-        <div className="mt-8 divide-y divide-zinc-900/80">
+        <div className="advisory-service-grid mt-8">
           {services.map((srv) => {
             const IconComponent = srv.icon;
             return (
-              <div 
-                key={srv.id}
-                className="py-10 md:py-12 flex flex-col md:grid md:grid-cols-12 md:gap-12 group transition-all duration-300 hover:bg-zinc-950/10"
-              >
+              <article key={srv.id} className="group">
                 {/* HUD sequence element & Icon */}
-                <div className="col-span-12 md:col-span-3 lg:col-span-2 flex items-center md:items-start gap-4 mb-4 md:mb-0">
-                  <span className="text-2xl font-serif text-[#B08D57]/30 group-hover:text-[#B08D57] transition-all duration-300 font-bold tracking-tight">
-                    {srv.id} //
-                  </span>
+                <div className="advisory-service-index flex items-center gap-4">
                   <div className="w-9 h-9 rounded-lg bg-zinc-900/80 border border-zinc-800 flex items-center justify-center text-[#B08D57] shrink-0 group-hover:scale-105 transition-transform">
                     <IconComponent size={16} />
                   </div>
@@ -212,7 +206,7 @@ export default function ServicesSection() {
                     ))}
                   </ul>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

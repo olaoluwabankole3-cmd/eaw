@@ -1,11 +1,9 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Menu, X, Linkedin, MessageSquare } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 
 interface HeaderProps {
-  activeTab: "home" | "approach" | "services" | "careers" | "booking" | "blog" | "post";
-  setActiveTab: (tab: "home" | "approach" | "services" | "careers" | "booking" | "blog" | "post") => void;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
   onBookCall: () => void;
@@ -13,81 +11,41 @@ interface HeaderProps {
 }
 
 export default function Header({
-  activeTab: activeTabProp,
-  setActiveTab,
   menuOpen,
   setMenuOpen,
   onBookCall,
   onOpenAiAgent,
 }: HeaderProps) {
-  const navigate = useNavigate();
   const location = useLocation();
   const currentPath = location.pathname;
 
-  // Deriving activeTab based on current pathname
-  const getActiveTab = (): typeof activeTabProp => {
-    if (currentPath === "/") return "home";
-    if (currentPath === "/our-approach") return "approach";
-    if (currentPath === "/our-services") return "services";
-    if (currentPath === "/meet-our-experts") return "home"; // active in home
-    if (currentPath === "/careers") return "careers";
-    if (currentPath === "/contact-us" || currentPath === "/booking") return "booking";
-    if (currentPath.startsWith("/blog") || currentPath.startsWith("/insights")) {
-      if (currentPath.split("/").length > 2) return "post";
-      return "blog";
-    }
-    return "home";
-  };
-
-  const activeTab = getActiveTab();
-  
   const navLinks = [
-    { id: "home", label: "Overview" },
-    { id: "approach", label: "Approach" },
-    { id: "services", label: "Pillars" },
-    { id: "careers", label: "Careers" },
-    { id: "blog", label: "Insights" },
-    { id: "booking", label: "Briefing" },
-  ] as const;
+    { path: "/", label: "Home" },
+    { path: "/our-approach", label: "Our Approach" },
+    { path: "/our-services", label: "Our Services" },
+    { path: "/meet-our-experts", label: "Meet Our Experts" },
+    { path: "/contact-us", label: "Contact Us" },
+    { path: "/blog", label: "Insights" },
+    { path: "/careers", label: "Careers" },
+  ];
+  const isActive = (path: string) => currentPath === path || (path !== "/" && currentPath.startsWith(path + "/"))
+    || (path === "/blog" && currentPath.startsWith("/insights")) || (path === "/contact-us" && currentPath === "/booking");
 
-  const handleNavClick = (tabId: typeof navLinks[number]["id"]) => {
-    const pathToTab: Record<string, string> = {
-      home: "/",
-      approach: "/our-approach",
-      services: "/our-services",
-      careers: "/careers",
-      blog: "/blog",
-      booking: "/contact-us",
-    };
-    navigate(pathToTab[tabId] || "/");
-    setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDesktopNavClick = (label: string) => {
-    if (label === "Home") {
-      navigate("/");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (label === "Our Approach") {
-      navigate("/our-approach");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (label === "Our Services") {
-      navigate("/our-services");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (label === "Meet Our Experts") {
-      navigate("/meet-our-experts");
-    } else if (label === "Contact Us") {
-      navigate("/contact-us");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
     }
-  };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen, setMenuOpen]);
 
   return (
     // Kept at a clean, screen-saving compact height so it doesn't cover the phone screen
-    <header className="sticky top-0 z-50 w-full h-24 lg:h-36 bg-[#0B1F3A] border-b border-white/10 overflow-visible select-none">
+    <header className="advisory-header sticky top-0 z-50 w-full h-24 lg:h-36 bg-[#0B1F3A] border-b border-white/10 overflow-visible select-none">
       
       {/* 1. GEOMETRIC BACKGROUND PATHS */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none">
+      <div className="advisory-header-decoration absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none">
         <svg 
           className="absolute inset-0 w-full h-full"
           viewBox="0 0 1000 100" 
@@ -139,6 +97,8 @@ export default function Header({
               onClick={() => setMenuOpen(!menuOpen)}
               className="text-white hover:text-[#C58B07] transition-colors duration-200 cursor-pointer p-2 flex items-center justify-center focus:outline-none"
               aria-label="Toggle Navigation Menu"
+              aria-expanded={menuOpen}
+              aria-controls="eaw-navigation"
             >
               {menuOpen ? (
                 <X className="w-7 h-7" />
@@ -170,27 +130,13 @@ export default function Header({
 
           {/* Middle Navigation Links */}
           <nav className="flex items-center gap-5 xl:gap-8 mr-auto ml-10 xl:ml-16 mt-1 z-20">
-            {["Home", "Our Approach", "Our Services", "Meet Our Experts", "Contact Us"].map((link) => {
-              const isActive = 
-                (link === "Home" && activeTab === "home") ||
-                (link === "Our Approach" && activeTab === "approach") ||
-                (link === "Our Services" && activeTab === "services") ||
-                (link === "Contact Us" && activeTab === "booking");
-
-              return (
-                <button
-                  key={link}
-                  onClick={() => handleDesktopNavClick(link)}
-                  className={`text-[11px] xl:text-[12px] tracking-[0.16em] xl:tracking-[0.2em] uppercase transition-all duration-200 cursor-pointer whitespace-nowrap font-sans ${
-                    isActive 
-                      ? "text-[#C58B07] font-extrabold" 
-                      : "text-white font-bold hover:text-[#C58B07]"
-                  }`}
-                >
-                  {link}
-                </button>
-              );
-            })}
+            {navLinks.slice(0, 5).map(({ path, label }) => (
+              <Link key={path} to={path} aria-current={isActive(path) ? "page" : undefined}
+                onClick={() => { setMenuOpen(false); if (currentPath === path) window.scrollTo({ top: 0, behavior: "instant" }); }}
+                className="advisory-header-link text-[11px] xl:text-[12px] tracking-[0.16em] uppercase font-bold whitespace-nowrap">
+                {label}
+              </Link>
+            ))}
           </nav>
 
           {/* Desktop Independent Top-Right Menu Icon & Linkedin */}
@@ -220,6 +166,8 @@ export default function Header({
               onClick={() => setMenuOpen(!menuOpen)}
               className="text-white hover:text-[#C58B07] transition-colors duration-200 cursor-pointer p-2 flex items-center justify-center focus:outline-none"
               aria-label="Toggle Navigation Menu"
+              aria-expanded={menuOpen}
+              aria-controls="eaw-navigation"
               id="header-hamburger-menu"
             >
               {menuOpen ? (
@@ -242,23 +190,19 @@ export default function Header({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="fixed inset-x-0 top-24 lg:top-36 bg-[#0B1F3A]/98 border-b border-[#C58B07]/20 z-40 flex flex-col p-6 space-y-5 shadow-2xl backdrop-blur-lg h-[calc(100vh-6rem)] overflow-y-auto"
+            id="eaw-navigation"
+            className="advisory-menu fixed inset-x-0 top-24 lg:top-36 bg-[#0B1F3A]/98 border-b border-[#C58B07]/20 z-40 flex flex-col p-6 space-y-5 shadow-2xl backdrop-blur-lg h-[calc(100vh-6rem)] overflow-y-auto"
           >
             <div className="flex flex-col gap-4 text-sm font-semibold tracking-wide uppercase max-w-lg mx-auto w-full">
-              {navLinks.map((link) => {
-                const isActive = activeTab === link.id || (link.id === "blog" && activeTab === "post");
-                return (
-                  <button
-                    key={link.id}
-                    onClick={() => handleNavClick(link.id)}
-                    className={`text-left py-3 border-b border-white/10 leading-none tracking-[0.15em] font-sans ${
-                      isActive ? "text-[#C58B07] font-extrabold" : "text-[#D9DDE3]"
-                    }`}
-                  >
-                    {link.label}
-                  </button>
-                );
-              })}
+              <nav className="grid gap-2" aria-label="Main menu">
+                {navLinks.map(({ path, label }) => (
+                  <Link key={path} to={path} aria-current={isActive(path) ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className="advisory-header-link block py-3 border-b border-white/10 tracking-wider">
+                    {label}
+                  </Link>
+                ))}
+              </nav>
               <button
                 onClick={() => {
                   setMenuOpen(false);
